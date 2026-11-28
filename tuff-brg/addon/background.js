@@ -157,6 +157,22 @@ async function relayResumeAll() {
   await restoreRelayAlarms();
   return { ok: true };
 }
+async function probeRelayRecords(records) {
+  const tabs = await chrome.tabs.query({});
+  return Promise.all(records.map(async (record) => {
+    const target = tabs.find((tab) => TUFFRelayWakeup.conversationIdFromUrl(tab.url) === record.conversationId);
+    if (!target || !target.id) return { conversationId: record.conversationId, status: "TARGET_TAB_UNAVAILABLE" };
+    return new Promise((resolve) => {
+      chrome.tabs.sendMessage(target.id, { type: "TUFF_RELAY_PROBE" }, (response) => {
+        if (chrome.runtime.lastError) {
+          resolve({ conversationId: record.conversationId, status: "CONTENT_SCRIPT_UNAVAILABLE", tabId: target.id, url: target.url });
+          return;
+        }
+        resolve({ conversationId: record.conversationId, status: response && response.loaded ? "CONTENT_SCRIPT_LOADED" : "CONTENT_SCRIPT_INVALID", tabId: target.id, url: target.url, marker: response && response.marker });
+      });
+    });
+  }));
+}
 async function handleRelayAlarm(alarm) {
   if (!alarm || !alarm.name.startsWith(RELAY_ALARM_PREFIX)) return;
   const conversationId = alarm.name.slice(RELAY_ALARM_PREFIX.length);
@@ -202,7 +218,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.type === "TUFF_RELAY_RESUME_ALL") return relayResumeAll();
     if (message.type === "TUFF_RELAY_STATE") {
       const result = await storageGet([RELAY_RECORDS_KEY, RELAY_STOPPED_KEY]);
-      return { records: result[RELAY_RECORDS_KEY] || [], stopped: result[RELAY_STOPPED_KEY] === true, sendPath: "CHATGPT_COMPOSER_CLICK_V1" };
+      const records = await relayRecords();
+      return { records, stopped: result[RELAY_STOPPED_KEY] === true, sendPath: "CHATGPT_COMPOSER_CLICK_V1", probes: await probeRelayRecords(records) };
     }
     return undefined;
   })().then((result) => sendResponse(result || { ok: true })).catch((error) => sendResponse({ ok: false, reason: String(error && error.message || error) }));

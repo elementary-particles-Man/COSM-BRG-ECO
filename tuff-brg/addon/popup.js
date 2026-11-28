@@ -238,12 +238,16 @@
     const conversationId = TUFFRelayWakeup.conversationIdFromUrl(tab && tab.url);
     const state = await sendRuntime({ type: "TUFF_RELAY_STATE" });
     const record = (state.records || []).find((r) => r.conversationId === conversationId);
-    document.getElementById("relay-current").textContent = conversationId ? `現在会話: ${conversationId}` : "現在会話: 未登録";
+    document.getElementById("relay-current").textContent = conversationId ? `現在会話: ${conversationId}` : "現在会話: 未登録（ChatGPT会話URLで登録）";
     document.getElementById("relay-toggle").textContent = record && record.enabled !== false ? "この会話を解除" : "この会話を登録";
     document.getElementById("relay-period").value = String(record ? record.periodSeconds : 60);
     const pathState = record && record.lastSkipReason ? `結果: ${record.lastSkipReason}` : (record && record.lastConfirmedAt ? "結果: 送信確認済み" : "結果: 未実行");
     document.getElementById("relay-status").textContent = state.stopped ? "全体停止中" : `送信経路: 通常Composer / ${pathState} / 最終: ${(record && (record.lastConfirmedAt || record.lastAttemptAt)) || "未実行"}`;
-    document.getElementById("relay-list").textContent = (state.records || []).map((r) => `${r.conversationId}: ${r.enabled === false ? "OFF" : "ON"} / ${r.lastSkipReason || "未実行"}`).join("\n");
+    const probes = Object.fromEntries((state.probes || []).map((p) => [p.conversationId, p]));
+    document.getElementById("relay-list").textContent = (state.records || []).map((r) => {
+      const probe = probes[r.conversationId];
+      return `${r.conversationId}: ${r.enabled === false ? "OFF" : "ON"} / ${r.lastSkipReason || "未実行"} / ${probe ? probe.status : "未診断"}`;
+    }).join("\n");
   }
 
   document.getElementById("open-history")?.addEventListener("click", openHistory);

@@ -209,6 +209,10 @@ async function performRelayWakeup(text) {
 
 if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage) {
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message && message.type === "TUFF_RELAY_PROBE") {
+      sendResponse({ ok: true, loaded: true, marker: "TUFF_RELAY_COMPOSER_V1", conversationId: TUFFRelayWakeup.conversationIdFromUrl(location.href), href: location.href });
+      return;
+    }
     if (!message || message.type !== "TUFF_RELAY_WAKEUP") return;
     performRelayWakeup(message.text || TUFFRelayWakeup.MESSAGE).then((result) => {
       console.info("[TUFF][relay-wakeup]", result.sent ? "confirmed" : "skipped", result.reason || "OK");

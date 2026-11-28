@@ -1512,7 +1512,14 @@
       "real_chrome_reload": "NOT_RUN_USER_ENVIRONMENT",
       "actual_runtime_send": "NOT_RUN_USER_ENVIRONMENT"
     },
-    "status": "FIXED_SOURCE_PENDING_USER_RELOAD"
+    "status": "FIXED_SOURCE_PENDING_USER_RELOAD",
+    "screenshot_diagnosis": {
+      "current_page": "gemini.google.com/app/6674c6471ee8872a?pli=1",
+      "current_conversation": "未登録",
+      "registered_record": "ON / CONTENT_SCRIPT_UNAVAILABLE",
+      "interpretation": "現在のGeminiタブはChatGPT対象外。登録済みChatGPTタブにはContent Script応答なし。送信処理停止か以前の拡張ロード状態かをprobeで切り分ける。"
+    },
+    "probe_fix": "登録済み各会話タブへTUFF_RELAY_PROBEを送り、CONTENT_SCRIPT_LOADED/UNAVAILABLEとtab URLをPopupに表示する。"
   }
 ,
   "pageindex2gpt_phase0_2026_11_21": {
