@@ -5,6 +5,7 @@ const MENU_ID = "tuff-register-fact";
 const RELAY_RECORDS_KEY = "TUFF_RELAY_CONVERSATIONS";
 const RELAY_STOPPED_KEY = "TUFF_RELAY_STOPPED";
 const RELAY_ALARM_PREFIX = "tuff-relay-wakeup:";
+const RELAY_SEND_PATH_VERSION = 1;
 
 function normalizeTag(input) {
   const s = String(input || "")
@@ -101,7 +102,15 @@ function storageGet(keys) { return new Promise((resolve) => chrome.storage.local
 function storageSet(value) { return new Promise((resolve) => chrome.storage.local.set(value, resolve)); }
 async function relayRecords() {
   const result = await storageGet([RELAY_RECORDS_KEY]);
-  return Array.isArray(result[RELAY_RECORDS_KEY]) ? result[RELAY_RECORDS_KEY] : [];
+  const records = Array.isArray(result[RELAY_RECORDS_KEY]) ? result[RELAY_RECORDS_KEY] : [];
+  let migrated = false;
+  const next = records.map((record) => {
+    if (record.sendPathVersion === RELAY_SEND_PATH_VERSION) return record;
+    migrated = true;
+    return { ...record, sendPathVersion: RELAY_SEND_PATH_VERSION, lastSkipReason: "" };
+  });
+  if (migrated) await storageSet({ [RELAY_RECORDS_KEY]: next });
+  return next;
 }
 async function scheduleRelay(record) {
   if (!record || !record.conversationId) return;
@@ -121,7 +130,7 @@ async function relayRegister(sender, requested) {
   const records = await relayRecords();
   const current = records.find((r) => r.conversationId === conversationId) || {
     conversationId, url: normalized, enabled: true, periodSeconds: 60,
-    lastAttemptAt: 0, lastAttemptCycle: -1, lastConfirmedAt: 0, lastSkipReason: ""
+    lastAttemptAt: 0, lastAttemptCycle: -1, lastConfirmedAt: 0, lastSkipReason: "", sendPathVersion: RELAY_SEND_PATH_VERSION
   };
   current.url = normalized;
   current.enabled = true;
@@ -193,7 +202,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.type === "TUFF_RELAY_RESUME_ALL") return relayResumeAll();
     if (message.type === "TUFF_RELAY_STATE") {
       const result = await storageGet([RELAY_RECORDS_KEY, RELAY_STOPPED_KEY]);
-      return { records: result[RELAY_RECORDS_KEY] || [], stopped: result[RELAY_STOPPED_KEY] === true };
+      return { records: result[RELAY_RECORDS_KEY] || [], stopped: result[RELAY_STOPPED_KEY] === true, sendPath: "CHATGPT_COMPOSER_CLICK_V1" };
     }
     return undefined;
   })().then((result) => sendResponse(result || { ok: true })).catch((error) => sendResponse({ ok: false, reason: String(error && error.message || error) }));

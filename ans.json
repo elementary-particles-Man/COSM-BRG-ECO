@@ -1485,6 +1485,34 @@
     "chrome_load_path": "/mnt/thpdoc/Develop/TUFF-BRG-ECO/tuff-brg/addon",
     "commit_required": true,
     "push": "NOT_RUN"
+  },
+  "BRG-RELAY-001_popup_diagnosis_2026-11-28": {
+    "task_id": "BRG-RELAY-001",
+    "symptom": "PopupにBLOCKED_SEND_PATHが表示され続ける",
+    "root_cause": "popup.jsが送信結果を参照せず、送信経路表示をBLOCKED_SEND_PATHにハードコードしていた。旧レコードのlastSkipReasonも残存可能だった。",
+    "verified_source": [
+      "tuff-brg/addon/popup.js: relay-statusの固定表示",
+      "tuff-brg/addon/background.js: lastConfirmedAt/lastSkipReason更新",
+      "tuff-brg/addon/booster.js: TUFF_RELAY_WAKEUP通常Composer送信",
+      "tuff-brg/addon/manifest.json: background.js、wakeup.js、booster.jsのロード構成"
+    ],
+    "fix": [
+      "Popup表示を通常Composer + recordの実結果（送信確認済み/見送り理由/未実行）へ変更",
+      "sendPathVersion移行で旧BLOCKED_SEND_PATH状態を未実行へクリア",
+      "loaded source marker __TUFF_RELAY_COMPOSER_V1__ をContent Scriptへ追加"
+    ],
+    "regression": {
+      "popup_hardcode_absent": "PASS",
+      "popup_dynamic_result_present": "PASS",
+      "wakeup_unit_assertions": "PASS: 16 passed",
+      "fr03_suppression": "PASS: existing suppression assertions retained",
+      "fr04_cycle_guard": "PASS: existing cycle assertions retained",
+      "syntax_and_manifest": "PASS",
+      "git_diff_check": "PASS",
+      "real_chrome_reload": "NOT_RUN_USER_ENVIRONMENT",
+      "actual_runtime_send": "NOT_RUN_USER_ENVIRONMENT"
+    },
+    "status": "FIXED_SOURCE_PENDING_USER_RELOAD"
   }
 ,
   "pageindex2gpt_phase0_2026_11_21": {

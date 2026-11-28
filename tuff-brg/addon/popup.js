@@ -241,7 +241,8 @@
     document.getElementById("relay-current").textContent = conversationId ? `現在会話: ${conversationId}` : "現在会話: 未登録";
     document.getElementById("relay-toggle").textContent = record && record.enabled !== false ? "この会話を解除" : "この会話を登録";
     document.getElementById("relay-period").value = String(record ? record.periodSeconds : 60);
-    document.getElementById("relay-status").textContent = state.stopped ? "全体停止中" : `送信経路: BLOCKED_SEND_PATH / 最終: ${(record && (record.lastConfirmedAt || record.lastAttemptAt)) || "未実行"}`;
+    const pathState = record && record.lastSkipReason ? `結果: ${record.lastSkipReason}` : (record && record.lastConfirmedAt ? "結果: 送信確認済み" : "結果: 未実行");
+    document.getElementById("relay-status").textContent = state.stopped ? "全体停止中" : `送信経路: 通常Composer / ${pathState} / 最終: ${(record && (record.lastConfirmedAt || record.lastAttemptAt)) || "未実行"}`;
     document.getElementById("relay-list").textContent = (state.records || []).map((r) => `${r.conversationId}: ${r.enabled === false ? "OFF" : "ON"} / ${r.lastSkipReason || "未実行"}`).join("\n");
   }
 
