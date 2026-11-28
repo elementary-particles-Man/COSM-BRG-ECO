@@ -37,13 +37,15 @@
   if (typeof document !== "undefined" && typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage) {
     chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       if (!message || message.type !== "TUFF_RELAY_PROBE") return;
+      const domState = typeof root.__getRelayDomState__ === "function" ? root.__getRelayDomState__() : null;
       sendResponse({
         ok: true,
         loaded: true,
-        marker: "TUFF_RELAY_WAKEUP_V1",
+        marker: "TUFF_RELAY_WAKEUP_V2",
         boosterLoaded: root.__TUFF_RELAY_COMPOSER_V1__ === true,
         conversationId: conversationIdFromUrl(location.href),
-        href: location.href
+        href: location.href,
+        domState
       });
     });
   }

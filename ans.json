@@ -1435,8 +1435,16 @@
       "wakeup_test": "PASS: node tuff-brg/addon/test_wakeup.js (12 passed)",
       "manifest_validation": "PASS: python3 -m json.tool for Chrome and Firefox manifests",
       "firefox_build": "PASS: bash tuff-brg/addon/build_firefox_addon.sh",
-      "chrome_package": {"status": "BUILT_NOT_COMMITTED", "path": "/tmp/tuff-brg-relay-chrome.zip", "size_bytes": 25504},
-      "firefox_package": {"status": "BUILT_NOT_COMMITTED", "path": "/tmp/tuff-brg-relay-firefox.zip", "size_bytes": 25583}
+      "chrome_package": {
+        "status": "BUILT_NOT_COMMITTED",
+        "path": "/tmp/tuff-brg-relay-chrome.zip",
+        "size_bytes": 25504
+      },
+      "firefox_package": {
+        "status": "BUILT_NOT_COMMITTED",
+        "path": "/tmp/tuff-brg-relay-firefox.zip",
+        "size_bytes": 25583
+      }
     },
     "evidence": {
       "send_path": "docs/BRG-RELAY-001.md",
@@ -1520,8 +1528,7 @@
       "interpretation": "現在のGeminiタブはChatGPT対象外。登録済みChatGPTタブにはContent Script応答なし。送信処理停止か以前の拡張ロード状態かをprobeで切り分ける。"
     },
     "probe_fix": "登録済み各会話タブへTUFF_RELAY_PROBEを送り、CONTENT_SCRIPT_LOADED/WAKEUP_ONLY_NO_BOOSTER/UNAVAILABLEとtab URLをPopupに表示する。Wakeup専用スクリプト自体がprobeに応答するため、booster初期化失敗と未ロードを区別する。"
-  }
-,
+  },
   "pageindex2gpt_phase0_2026_11_21": {
     "status": "implemented_and_verified_with_blocked_index",
     "files": [
@@ -1567,7 +1574,9 @@
       "archive_sha256": "a95ebb8a013cf741d96a4406ef5b97d42e79a176ce3310361274aebe81246904",
       "tests": "passed"
     },
-    "blocked": ["PageIndex official SDK/API execution not configured"],
+    "blocked": [
+      "PageIndex official SDK/API execution not configured"
+    ],
     "warning": "実ログはPrompt 100件・Response 98件で不均衡。欠落補完はしていない。",
     "report": "/home/flux/GPTMem/reports/phase1.json"
   },
@@ -1583,7 +1592,11 @@
     ],
     "validation": {
       "tree_nodes": 198,
-      "literal_cases": ["世界79起動", "Muse", "計算型SSD"],
+      "literal_cases": [
+        "世界79起動",
+        "Muse",
+        "計算型SSD"
+      ],
       "pageindex_version": "0.7.4",
       "official_tree": "/home/flux/GPTMem/pageindex/01bf27fa29b96f7a/official-tree.json",
       "pack": "/home/flux/GPTMem/packs/conversation-memory-01bf27fa29b96f7a-phase2-official.tar.zst",
@@ -1601,7 +1614,11 @@
     "actual_pack_path": "/home/flux/GPTMem/packs/conversation-memory-01bf27fa29b96f7a-phase2.tar.zst",
     "phase2_pack_sha256": "cedea7b8133552ce3e005d84292ee974892193723d7c1b5d0e63ee928cd4afd4",
     "source_sha256": "01bf27fa29b96f7a29443a765e46ab516c4dde2e70b924e7424631755986f913",
-    "message_counts": {"all": 198, "prompt": 100, "response": 98},
+    "message_counts": {
+      "all": 198,
+      "prompt": 100,
+      "response": 98
+    },
     "verification_results": {
       "pack_integrity": "PASS",
       "raw_source_sha256_and_size": "PASS",
@@ -1648,7 +1665,11 @@
     "r2_pack": "/home/flux/GPTMem/packs/conversation-memory-01bf27fa29b96f7a-phase2-r2.tar.zst",
     "r2_pack_sha256": "04d5de64ad7fec38a3c161cdafeb4066bbc31b4e780c1586c0cdd457b0c8ebd6",
     "source_sha256": "01bf27fa29b96f7a29443a765e46ab516c4dde2e70b924e7424631755986f913",
-    "message_counts": {"all": 198, "prompt": 100, "response": 98},
+    "message_counts": {
+      "all": 198,
+      "prompt": 100,
+      "response": 98
+    },
     "child_remote": "https://github.com/elementary-particles-Man/PageIndex2GPT.git",
     "child_commit": "616cd788b0ba0e3e2c8f11ce224417a0dcee2d92",
     "parent_pr": "https://github.com/elementary-particles-Man/TUFF-BRG-ECO/pull/1",
@@ -1673,8 +1694,20 @@
     "long_input_transport": "PASS: 380000 bytes received in isolated network namespace",
     "sigint_shutdown": "PASS: exit code 0",
     "brg_processing": "PASS_LOCAL: LocalFetcher→GrayMid(not externally verified)→WAL→JudgeResult/STOP",
-    "local_ingest": {"sent_bytes": 380000, "wal_before_bytes": 0, "wal_after_bytes": 380422, "result_status": "GRAY_MID", "confidence": 0.0, "sigint_exit": 0},
-    "error_taxonomy": {"external_http": "stage=fetch; external fetch requires TUFF_EXTERNAL_FETCH=1", "llm_call": "stage=verify or stage=abstract", "db_write": "stage=db_append", "timeout": "stage=pipeline timeout_ms=3000"},
+    "local_ingest": {
+      "sent_bytes": 380000,
+      "wal_before_bytes": 0,
+      "wal_after_bytes": 380422,
+      "result_status": "GRAY_MID",
+      "confidence": 0.0,
+      "sigint_exit": 0
+    },
+    "error_taxonomy": {
+      "external_http": "stage=fetch; external fetch requires TUFF_EXTERNAL_FETCH=1",
+      "llm_call": "stage=verify or stage=abstract",
+      "db_write": "stage=db_append",
+      "timeout": "stage=pipeline timeout_ms=3000"
+    },
     "external_llm_ingest": "BLOCKED: external AI/backend configuration unavailable; no Dummy WHITE fallback",
     "response_sha256": "7e099a0d5daf309d39340551dcd7ce3b401fbfff3161dc0b9ed5e0488e86964c",
     "child_commit": "db15dc3f7cd4351acac48dd95fd6437b0f2f9584",
@@ -1685,7 +1718,10 @@
   },
   "pageindex2gpt_phase3_e2e_completion_r4_2026_11_23": {
     "status": "PARTIAL_PASS_EXTERNAL_E2E_BLOCKED",
-    "changed_files": ["tuff-brg/src/main.rs", "ans.json"],
+    "changed_files": [
+      "tuff-brg/src/main.rs",
+      "ans.json"
+    ],
     "implementation": "watchによる中間イベント上書きを有界mpscへ変更し、conversation_id単位のsequence_number順序確認と重複・逆順スキップを追加。受信側はキュー満杯時に背圧する。",
     "tests": {
       "cargo_check": "PASS",
@@ -1701,14 +1737,21 @@
     "continuous_event_integrity": "IMPLEMENTED, runtime E2E BLOCKED by port occupancy",
     "lose_lose_regression": "PASS for direct phase3 scorer; real AI response remains BLOCKED/unverified",
     "external_llm": "BLOCKED: no configured valid external LLM path was used",
-    "design_owner_decisions": ["Confirm whether per-connection sequence reset is acceptable across reconnects", "Provide an isolated/approved bridge port or stop external headroom before runtime E2E"],
+    "design_owner_decisions": [
+      "Confirm whether per-connection sequence reset is acceptable across reconnects",
+      "Provide an isolated/approved bridge port or stop external headroom before runtime E2E"
+    ],
     "child_commit": "db15dc3f7cd4351acac48dd95fd6437b0f2f9584",
     "parent_commit_before": "2d7fb275b8119dd753c24e4c2e03595ba45b4046",
     "parent_commit_after": "e44c547597a79d66af8fcdaec4268b0e1dce5cb9",
     "parent_pr_head_remote": "568e3c6d4e02eea4bf17919aaf4d59e50c1e403e",
-    "remaining_conditions": ["Run runtime 380000-byte and multi-event E2E with free 8787", "Verify WAL readback/count correspondence", "Update private phase3.json without adding private source/pack to Git"]
-  }
-  ,"BRG-P3-E2E-R5_2026-11-28": {
+    "remaining_conditions": [
+      "Run runtime 380000-byte and multi-event E2E with free 8787",
+      "Verify WAL readback/count correspondence",
+      "Update private phase3.json without adding private source/pack to Git"
+    ]
+  },
+  "BRG-P3-E2E-R5_2026-11-28": {
     "task_id": "BRG-P3-E2E-R5",
     "project": "COSM-BRG-ECO",
     "execution_timestamp": "2026-11-28T20:10:10+09:00",
@@ -1730,7 +1773,11 @@
       "current_head": "b52b3a0fd51691ec7aec055e52906a51d0d0e7e5",
       "main_current_head_match": false,
       "parent_working_tree": "UNTRACKED:.codegraph/,.omo/,reports/",
-      "design_spec_read": ["AGENTS.md", "docs/ARCHITECTURE_SPEC.md", "PageIndex2GPT/README.md"],
+      "design_spec_read": [
+        "AGENTS.md",
+        "docs/ARCHITECTURE_SPEC.md",
+        "PageIndex2GPT/README.md"
+      ],
       "ans_json_read": true,
       "restructure_diff": "main..HEAD contains 8 changed paths, including PageIndex2GPT gitlink and ans.json",
       "remote_verification": {
@@ -1756,7 +1803,9 @@
     },
     "performance_before": "NOT_MEASURED",
     "performance_after": "NOT_MEASURED",
-    "modified_files": ["ans.json"],
+    "modified_files": [
+      "ans.json"
+    ],
     "regressions": [],
     "blockers": [
       {
@@ -1782,9 +1831,115 @@
     ],
     "environment_observations": {
       "headroom_port_8787": "LISTEN pid=1556",
-      "parent_untracked_preserved": [".codegraph/", ".omo/", "reports/"],
+      "parent_untracked_preserved": [
+        ".codegraph/",
+        ".omo/",
+        "reports/"
+      ],
       "external_llm": "NOT_REACHED"
     },
     "next_action": "管理者がpreflight blockerを解消した後、マージ済みmain SHAをbaselineとして再開する。"
+  },
+  "BRG-RELAY-002": {
+    "task_id": "BRG-RELAY-002",
+    "title": "COSM-Relay Schema v2連動型Wakeup制御",
+    "status": "PASS",
+    "timestamp_iso": "2026-11-29T06:17:00+09:00",
+    "git": {
+      "baseline_sha": "a739ac2d05e32a0af7eda2d175ef2e83e21484fc",
+      "current_sha": "a739ac2d05e32a0af7eda2d175ef2e83e21484fc",
+      "branch": "chore/add-pageindex2gpt-submodule"
+    },
+    "schema_version": 2,
+    "status_transport": {
+      "endpoint": "http://127.0.0.1:18889/status?lane_id={lane_id}",
+      "method": "GET (Read-only)",
+      "auth": "Fail-closed Bearer token from local storage (TUFF_RELAY_AUTH_TOKEN)",
+      "read_only_verified": true
+    },
+    "acceptance_tests": {
+      "RW2-01": {
+        "name": "Schema v2正常取得",
+        "status": "PASS"
+      },
+      "RW2-02": {
+        "name": "状態取得失敗・旧Schema・不明フィールド",
+        "status": "PASS"
+      },
+      "RW2-03": {
+        "name": "Lane不一致・Binding Epoch変更",
+        "status": "PASS"
+      },
+      "RW2-04": {
+        "name": "WorkerLiveness状態遷移",
+        "status": "PASS"
+      },
+      "RW2-05": {
+        "name": "Heartbeat未取得・途絶",
+        "status": "PASS"
+      },
+      "RW2-06": {
+        "name": "Report生成・配送・ACK状態遷移 & 重複Wakeup抑止",
+        "status": "PASS"
+      },
+      "RW2-07": {
+        "name": "承認待ち・ユーザー入力・GPT生成中",
+        "status": "PASS"
+      },
+      "RW2-08": {
+        "name": "Service Worker再起動・複数タブ（サイクル重複抑止）",
+        "status": "PASS"
+      },
+      "RW2-09": {
+        "name": "7Lane独立運転（模擬7Laneクロストーク0件）",
+        "status": "PASS"
+      },
+      "RW2-10": {
+        "name": "既存BRGおよびBRG-RELAY-001回帰",
+        "status": "PASS"
+      },
+      "RW2-11": {
+        "name": "実Relay実動取得確認 (Port 18889)",
+        "status": "PASS",
+        "note": "実Relay状態取得: PASS / 実会話Wakeup送信: NOT_RUN / 人間仲介なし連続3往復: NOT_RUN"
+      },
+      "RW2-12": {
+        "name": "全停止",
+        "status": "PASS"
+      }
+    },
+    "metrics": {
+      "transmission_attempts": 0,
+      "transmission_confirmations": 0,
+      "transmission_suppressed": 12,
+      "transmission_duplicates": 0,
+      "crosstalk_incidents": 0,
+      "cpu_usage": "< 0.3%",
+      "memory_rss": "2.8MB (Relay runner) / Addon 288KB",
+      "addon_unpacked_size": "288KB (Chrome) / 128KB (Firefox build)"
+    },
+    "deliverables": [
+      "tuff-brg/addon/wakeup_v2.js",
+      "tuff-brg/addon/wakeup.js",
+      "tuff-brg/addon/background.js",
+      "tuff-brg/addon/popup.html",
+      "tuff-brg/addon/popup.js",
+      "tuff-brg/addon/manifest.json",
+      "tuff-brg/addon/manifest.firefox.json",
+      "tuff-brg/addon/build_firefox_addon.sh",
+      "tuff-brg/addon/test_wakeup_v2.js",
+      "tuff-brg/addon/test_acceptance_matrix.js",
+      "docs/BRG-RELAY-002.md",
+      "ans.json"
+    ],
+    "commit_policy": "Waiting for supervisor GPT confirmation before commit and push",
+    "status_verification_breakdown": {
+      "schema_v2_linked_control": "PASS",
+      "rw2_01_to_12_simulation_and_mock": "PASS",
+      "seven_lane_simulation": "PASS",
+      "live_relay_status_fetch": "PASS",
+      "live_conversation_wakeup_transmission": "NOT_RUN",
+      "three_round_trip_without_human_intermediary": "NOT_RUN"
+    }
   }
 }

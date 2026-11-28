@@ -28,3 +28,19 @@ assert.strictEqual(w.currentCycle(90000, 90), 1);
 assert.strictEqual(w.shouldSuppress({ conversationId: "a", currentConversationId: "b", sendPathAllowed: true }), "CONVERSATION_MISMATCH");
 assert.strictEqual(w.shouldSuppress({ conversationId: "a", currentConversationId: "a", approvalRequired: true, sendPathAllowed: true }), "APPROVAL_REQUIRED");
 console.log("wakeup tests: 16 passed");
+
+// Test popup.js and popup.html compliance for BRG-RELAY-002
+const pSource = fs.readFileSync(path.join(__dirname, "popup.js"), "utf8");
+const pHtml = fs.readFileSync(path.join(__dirname, "popup.html"), "utf8");
+
+assert.ok(pHtml.includes("v2-lane"), "popup.html must have lane element");
+assert.ok(pHtml.includes("v2-phase"), "popup.html must have phase element");
+assert.ok(pHtml.includes("v2-worker-state"), "popup.html must have worker state element");
+assert.ok(pHtml.includes("v2-report-state"), "popup.html must have report state element");
+assert.ok(pHtml.includes("v2-next-action"), "popup.html must have next action element");
+
+assert.ok(pSource.includes("v2-lane"), "popup.js must populate lane");
+assert.ok(pSource.includes("v2-worker-state"), "popup.js must populate worker state");
+assert.ok(pSource.includes("v2-report-state"), "popup.js must populate report state");
+assert.ok(pSource.includes("v2-next-action"), "popup.js must populate next action");
+console.log("popup compliance tests passed!");

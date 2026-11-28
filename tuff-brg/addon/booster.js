@@ -132,6 +132,7 @@ const hashToTurnKey = new Map();
 const userTsInjectedAt = new WeakMap();
 let addonPaused = false;
 window.__TUFF_RELAY_COMPOSER_V1__ = true;
+window.__getRelayDomState__ = () => relayWakeupState();
 
 function relayWakeupState() {
   const id = typeof TUFFRelayWakeup === "object" ? TUFFRelayWakeup.conversationIdFromUrl(location.href) : "";

@@ -16,8 +16,8 @@
     }
     body {
       margin: 0;
-      width: 340px;
-      max-height: 520px;
+      width: 360px;
+      max-height: 600px;
       background: linear-gradient(170deg, var(--bg), #1f2937);
       color: var(--text);
       font: 12px/1.4 "Segoe UI", "Hiragino Kaku Gothic ProN", sans-serif;
@@ -28,8 +28,8 @@
     .btn {
       border: 0;
       border-radius: 8px;
-      padding: 7px 9px;
-      font-size: 12px;
+      padding: 6px 8px;
+      font-size: 11px;
       cursor: pointer;
       color: #fff;
       background: var(--primary);
@@ -37,8 +37,8 @@
     .btn.ok { background: var(--ok); }
     .btn.warn { background: #dc2626; }
     .muted { color: var(--muted); margin: 4px 0 8px; }
-    .status { font-size: 11px; color: var(--muted); }
-    #list { display: grid; gap: 8px; max-height: 430px; overflow: auto; }
+    .status { font-size: 11px; color: var(--muted); white-space: pre-wrap; word-break: break-all; }
+    #list { display: grid; gap: 8px; max-height: 200px; overflow: auto; }
     .item {
       background: var(--panel);
       border: 1px solid var(--line);
@@ -47,10 +47,36 @@
     }
     .tag { font-weight: 600; margin-bottom: 4px; word-break: break-all; }
     .val { color: var(--text); word-break: break-word; margin-bottom: 6px; }
-    .actions { display: flex; gap: 6px; }
+    .actions { display: flex; gap: 6px; margin: 6px 0; }
     .relay { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
-    .relay select { margin: 0 5px; }
-    .relay-item { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+    .relay select, .relay input {
+      background: #1e293b;
+      border: 1px solid var(--line);
+      color: var(--text);
+      padding: 3px 5px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+    .relay-item { display: flex; justify-content: space-between; gap: 6px; align-items: center; margin-bottom: 4px; }
+    .relay-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin: 6px 0;
+      font-size: 11px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: 600;
+      background: #334155;
+    }
+    .badge.active { background: #16a34a; }
+    .badge.wait { background: #d97706; }
+    .badge.blocked { background: #dc2626; }
   </style>
 </head>
 <body>
@@ -64,9 +90,43 @@
       <button id="refresh" class="btn">再読込</button>
     </div>
     <div class="relay">
-      <div class="muted">Relay Wakeup（初期OFF）</div>
-      <div class="relay-item"><span id="relay-current">現在会話: 未登録</span><select id="relay-period"><option value="60">60秒</option><option value="90">90秒</option></select></div>
-      <div class="actions"><button id="relay-toggle" class="btn">この会話を登録</button><button id="relay-stop-all" class="btn warn">全停止</button><button id="relay-resume-all" class="btn ok">全再開</button></div>
+      <div class="muted">COSM-Relay Schema v2 連動Wakeup</div>
+      <div class="relay-item">
+        <span id="relay-current">現在会話: 未登録</span>
+      </div>
+      <div class="relay-item">
+        <span>対応Lane:</span>
+        <select id="relay-lane">
+          <option value="poc-fastpath-007">poc-fastpath-007</option>
+          <option value="poc-fastpath-001">poc-fastpath-001</option>
+          <option value="poc-fastpath-002">poc-fastpath-002</option>
+          <option value="poc-fastpath-003">poc-fastpath-003</option>
+          <option value="poc-fastpath-004">poc-fastpath-004</option>
+          <option value="poc-fastpath-005">poc-fastpath-005</option>
+          <option value="poc-fastpath-006">poc-fastpath-006</option>
+        </select>
+        <span>周期:</span>
+        <select id="relay-period">
+          <option value="60">60秒</option>
+          <option value="90">90秒</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button id="relay-toggle" class="btn">この会話を登録</button>
+        <button id="relay-stop-all" class="btn warn">全停止</button>
+        <button id="relay-resume-all" class="btn ok">全再開</button>
+      </div>
+
+      <!-- FR-12 Relay State Display -->
+      <div id="relay-v2-card" class="relay-card">
+        <div><strong>Lane:</strong> <span id="v2-lane">-</span> (Epoch: <span id="v2-epoch">-</span>)</div>
+        <div><strong>Relay Phase:</strong> <span id="v2-phase">-</span></div>
+        <div><strong>Worker State:</strong> <span id="v2-worker-state">-</span> (HB: <span id="v2-hb-age">-</span>)</div>
+        <div><strong>Report State:</strong> <span id="v2-report-state">-</span> (ID: <span id="v2-report-id">-</span>)</div>
+        <div><strong>Action:</strong> <span id="v2-next-action" class="badge">-</span></div>
+        <div><strong>Wakeup制御:</strong> <span id="v2-decision">-</span></div>
+      </div>
+
       <div id="relay-status" class="status">送信経路: 未確認</div>
       <div id="relay-list" class="status"></div>
     </div>
@@ -74,6 +134,7 @@
     <div id="list"></div>
   </div>
   <script src="wakeup.js"></script>
+  <script src="wakeup_v2.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

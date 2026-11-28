@@ -1,18 +1,24 @@
 {
   "manifest_version": 2,
   "name": "TUFF-BRG Addon",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "description": "TUFF Bridge Monitor (Firefox)",
   "permissions": [
     "storage",
+    "alarms",
     "tabs",
     "contextMenus",
     "http://localhost/*",
     "http://127.0.0.1/*",
-    "https://gemini.google.com/*"
+    "https://gemini.google.com/*",
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*",
+    "https://*.openai.com/*"
   ],
   "background": {
     "scripts": [
+      "wakeup.js",
+      "wakeup_v2.js",
       "background.js"
     ]
   },
@@ -27,9 +33,14 @@
   "content_scripts": [
     {
       "matches": [
-        "https://gemini.google.com/*"
+        "https://gemini.google.com/*",
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*"
       ],
       "js": [
+        "selector.js",
+        "wakeup.js",
+        "wakeup_v2.js",
         "booster.js"
       ],
       "run_at": "document_start"

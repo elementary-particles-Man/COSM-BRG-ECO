@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "TUFF-BRG Addon",
-  "version": "1.3",
-  "description": "TUFF Bridge Monitor",
+  "version": "1.4.0",
+  "description": "TUFF Bridge Monitor with COSM-Relay Schema v2 Wakeup Control",
   "permissions": [
     "storage",
     "alarms",
@@ -35,6 +35,7 @@
       "js": [
         "selector.js",
         "wakeup.js",
+        "wakeup_v2.js",
         "booster.js"
       ],
       "run_at": "document_start"
