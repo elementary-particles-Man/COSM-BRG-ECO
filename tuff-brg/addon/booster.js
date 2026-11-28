@@ -132,6 +132,91 @@ const hashToTurnKey = new Map();
 const userTsInjectedAt = new WeakMap();
 let addonPaused = false;
 
+function relayWakeupState() {
+  const id = typeof TUFFRelayWakeup === "object" ? TUFFRelayWakeup.conversationIdFromUrl(location.href) : "";
+  const latest = getLatestAssistant();
+  const composer = resolveComposerFromTarget(document.activeElement) || findEditableInScope(document.body);
+  const inputText = composer ? String(composer.value || composer.innerText || composer.textContent || "").trim() : "";
+  return { conversationId: id, currentConversationId: id, paused: isAddonPaused(), thinking: Boolean(latest && isThinking(latest)), streaming: Boolean(latest && hasStreamingCursor(latest)), generating: responseSafeMode, editing: Boolean(document.activeElement && isComposerEditable(document.activeElement)), unsentText: Boolean(inputText), imeComposing: Boolean(document.activeElement && document.activeElement.isComposing), approvalRequired: Boolean(document.querySelector('[data-testid*="approval"], [aria-label*="Approve"], [aria-label*="承認"]')), communicationUnknown: !document.body, sendPathAllowed: true };
+}
+
+function relayEditableText(editable) {
+  if (!editable) return "";
+  return String(editable.value || editable.innerText || editable.textContent || "").trim();
+}
+
+function setRelayEditableText(editable, text) {
+  if (!editable) return false;
+  const tag = editable.tagName.toLowerCase();
+  if (tag === "textarea" || tag === "input") {
+    const proto = tag === "textarea" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(proto, "value");
+    if (setter && setter.set) setter.set.call(editable, text);
+    else editable.value = text;
+  } else {
+    editable.textContent = text;
+  }
+  editable.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
+  return relayEditableText(editable) === text;
+}
+
+function findRelaySendButton(editable) {
+  const scope = editable && (editable.closest("form") || editable.parentElement) || document.body;
+  const buttons = Array.from(scope.querySelectorAll("button, [role='button']"));
+  return buttons.find((button) => isSendLikeButton(button) && !button.disabled && button.getAttribute("aria-disabled") !== "true") || null;
+}
+
+function relayUserMessagePresent(text) {
+  const selectors = selectorFor("user");
+  return Array.from(document.querySelectorAll(selectors)).some((node) => extractNodeText(node).includes(text));
+}
+
+function waitForRelayConfirmation(editable, text, timeoutMs = 2500) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const check = () => {
+      if (!relayEditableText(editable) || relayUserMessagePresent(text)) {
+        resolve(true);
+        return;
+      }
+      if (Date.now() - started >= timeoutMs) {
+        resolve(false);
+        return;
+      }
+      setTimeout(check, 100);
+    };
+    check();
+  });
+}
+
+async function performRelayWakeup(text) {
+  const state = relayWakeupState();
+  const reason = TUFFRelayWakeup.shouldSuppress(state);
+  if (reason) return { ok: false, sent: false, reason };
+  const editable = resolveComposerFromTarget(document.activeElement) || findEditableInScope(document.body);
+  if (!editable || relayEditableText(editable)) return { ok: false, sent: false, reason: "USER_INPUT_ACTIVE" };
+  const button = findRelaySendButton(editable);
+  if (!button) return { ok: false, sent: false, reason: "SEND_BUTTON_NOT_FOUND" };
+  if (!setRelayEditableText(editable, text)) return { ok: false, sent: false, reason: "COMPOSER_INPUT_FAILED" };
+  const before = relayWakeupState();
+  const beforeReason = TUFFRelayWakeup.shouldSuppress(before);
+  if (beforeReason) return { ok: false, sent: false, reason: beforeReason };
+  button.click();
+  const confirmed = await waitForRelayConfirmation(editable, text);
+  return confirmed ? { ok: true, sent: true, confirmed: true } : { ok: false, sent: false, reason: "SEND_CONFIRMATION_UNKNOWN" };
+}
+
+if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage) {
+  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (!message || message.type !== "TUFF_RELAY_WAKEUP") return;
+    performRelayWakeup(message.text || TUFFRelayWakeup.MESSAGE).then((result) => {
+      console.info("[TUFF][relay-wakeup]", result.sent ? "confirmed" : "skipped", result.reason || "OK");
+      sendResponse(result);
+    });
+    return true;
+  });
+}
+
 window.__GPT_BOOSTER_NEW__ = true;
 
 function nowRfc3339() {

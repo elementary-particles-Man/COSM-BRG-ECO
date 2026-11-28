@@ -5,6 +5,7 @@
   "description": "TUFF Bridge Monitor (Firefox)",
   "permissions": [
     "storage",
+    "alarms",
     "tabs",
     "contextMenus",
     "http://localhost/*",
@@ -16,6 +17,7 @@
   ],
   "background": {
     "scripts": [
+      "wakeup.js",
       "background.js"
     ]
   },
@@ -36,6 +38,7 @@
       ],
       "js": [
         "selector.js",
+        "wakeup.js",
         "booster.js"
       ],
       "run_at": "document_start"

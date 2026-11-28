@@ -5,6 +5,7 @@
   "description": "TUFF Bridge Monitor",
   "permissions": [
     "storage",
+    "alarms",
     "tabs",
     "contextMenus"
   ],
@@ -33,6 +34,7 @@
       ],
       "js": [
         "selector.js",
+        "wakeup.js",
         "booster.js"
       ],
       "run_at": "document_start"

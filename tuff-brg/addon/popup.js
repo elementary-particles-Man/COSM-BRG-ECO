@@ -7,6 +7,8 @@
     "http://127.0.0.1:8787",
     "http://localhost:8787",
   ];
+  const sendRuntime = (message) => new Promise((resolve) => chrome.runtime.sendMessage(message, resolve));
+  const currentTab = () => new Promise((resolve) => chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => resolve(tabs && tabs[0])));
 
   function normalizeBase(raw) {
     if (typeof raw !== "string") return DEFAULT_BASE;
@@ -231,6 +233,18 @@
     }
   }
 
+  async function loadRelay() {
+    const tab = await currentTab();
+    const conversationId = TUFFRelayWakeup.conversationIdFromUrl(tab && tab.url);
+    const state = await sendRuntime({ type: "TUFF_RELAY_STATE" });
+    const record = (state.records || []).find((r) => r.conversationId === conversationId);
+    document.getElementById("relay-current").textContent = conversationId ? `現在会話: ${conversationId}` : "現在会話: 未登録";
+    document.getElementById("relay-toggle").textContent = record && record.enabled !== false ? "この会話を解除" : "この会話を登録";
+    document.getElementById("relay-period").value = String(record ? record.periodSeconds : 60);
+    document.getElementById("relay-status").textContent = state.stopped ? "全体停止中" : `送信経路: BLOCKED_SEND_PATH / 最終: ${(record && (record.lastConfirmedAt || record.lastAttemptAt)) || "未実行"}`;
+    document.getElementById("relay-list").textContent = (state.records || []).map((r) => `${r.conversationId}: ${r.enabled === false ? "OFF" : "ON"} / ${r.lastSkipReason || "未実行"}`).join("\n");
+  }
+
   document.getElementById("open-history")?.addEventListener("click", openHistory);
   document.getElementById("refresh")?.addEventListener("click", load);
   document.getElementById("pause-toggle")?.addEventListener("click", async () => {
@@ -238,6 +252,18 @@
     await setPaused(!current);
     renderPauseUi(!current);
   });
+  document.getElementById("relay-toggle")?.addEventListener("click", async () => {
+    const tab = await currentTab();
+    const id = TUFFRelayWakeup.conversationIdFromUrl(tab && tab.url);
+    const state = await sendRuntime({ type: "TUFF_RELAY_STATE" });
+    const record = (state.records || []).find((r) => r.conversationId === id);
+    if (record && record.enabled !== false) await sendRuntime({ type: "TUFF_RELAY_UNREGISTER", conversationId: id });
+    else await sendRuntime({ type: "TUFF_RELAY_REGISTER", url: tab && tab.url, periodSeconds: Number(document.getElementById("relay-period").value) });
+    await loadRelay();
+  });
+  document.getElementById("relay-stop-all")?.addEventListener("click", async () => { await sendRuntime({ type: "TUFF_RELAY_STOP_ALL" }); await loadRelay(); });
+  document.getElementById("relay-resume-all")?.addEventListener("click", async () => { await sendRuntime({ type: "TUFF_RELAY_RESUME_ALL" }); await loadRelay(); });
   getPaused().then(renderPauseUi);
   load();
+  loadRelay();
 })();

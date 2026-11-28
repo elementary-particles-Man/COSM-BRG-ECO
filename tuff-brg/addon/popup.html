@@ -48,6 +48,9 @@
     .tag { font-weight: 600; margin-bottom: 4px; word-break: break-all; }
     .val { color: var(--text); word-break: break-word; margin-bottom: 6px; }
     .actions { display: flex; gap: 6px; }
+    .relay { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+    .relay select { margin: 0 5px; }
+    .relay-item { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
   </style>
 </head>
 <body>
@@ -60,9 +63,17 @@
       <button id="open-history" class="btn">履歴を開く</button>
       <button id="refresh" class="btn">再読込</button>
     </div>
+    <div class="relay">
+      <div class="muted">Relay Wakeup（初期OFF）</div>
+      <div class="relay-item"><span id="relay-current">現在会話: 未登録</span><select id="relay-period"><option value="60">60秒</option><option value="90">90秒</option></select></div>
+      <div class="actions"><button id="relay-toggle" class="btn">この会話を登録</button><button id="relay-stop-all" class="btn warn">全停止</button><button id="relay-resume-all" class="btn ok">全再開</button></div>
+      <div id="relay-status" class="status">送信経路: 未確認</div>
+      <div id="relay-list" class="status"></div>
+    </div>
     <div class="muted">Pending Fact Proposals</div>
     <div id="list"></div>
   </div>
+  <script src="wakeup.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

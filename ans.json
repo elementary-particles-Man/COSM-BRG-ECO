@@ -1371,6 +1371,120 @@
       "AI側インライン時刻を [AI:YYYY-MM-DD HH:mm:ss(JST)] へ変更",
       "タイムスタンプ正規化除去対象に AI を追加"
     ]
+  },
+  "BRG-RELAY-001_2026-11-28": {
+    "task_id": "BRG-RELAY-001",
+    "baseline_commit": "b52b3a0fd51691ec7aec055e52906a51d0d0e7e5",
+    "result_commit": "b52b3a0fd51691ec7aec055e52906a51d0d0e7e5",
+    "overall_status": "BLOCKED",
+    "implementation_status": "IMPLEMENTED_LOCAL",
+    "blockers": [
+      {
+        "id": "BLOCKED_SEND_PATH",
+        "detail": "既存Addonで確認できた許容送信経路はBRG WebSocketのFact/fragmentのみ。監督GPT Composerへの通常メッセージ送信経路は確認できず、実サービス自動送信はfail-closed。"
+      },
+      {
+        "id": "BLOCKED_BROWSER",
+        "detail": "Chrome実機へのロード・操作環境は未提供。Chrome/Firefox実機受入およびCOSM-Relay連携は未実行。"
+      }
+    ],
+    "modified_files": [
+      "tuff-brg/addon/wakeup.js",
+      "tuff-brg/addon/background.js",
+      "tuff-brg/addon/booster.js",
+      "tuff-brg/addon/manifest.json",
+      "tuff-brg/addon/manifest.firefox.json",
+      "tuff-brg/addon/popup.html",
+      "tuff-brg/addon/popup.js",
+      "tuff-brg/addon/build_firefox_addon.sh",
+      "tuff-brg/addon/test_wakeup.js",
+      "docs/BRG-RELAY-001.md",
+      "ans.json"
+    ],
+    "diff_stat": "8 tracked files changed, 241 insertions(+), plus 3 new source/test/docs files",
+    "git_diff_check": "PASS",
+    "implementation": {
+      "storage": "TUFF_RELAY_CONVERSATIONS and TUFF_RELAY_STOPPED in chrome.storage.local",
+      "scheduler": "chrome.alarms per conversation; 60s default or 90s; startup restore",
+      "dedupe": "persistent lastAttemptCycle per conversation",
+      "popup": "current conversation register/unregister, period, per-conversation state, stop/resume all",
+      "suppression": "thinking/streaming/generating, user input, IME, approval, unknown state, URL mismatch, pause",
+      "send_behavior": "no DOM mutation or auto-submit; BLOCKED_SEND_PATH"
+    },
+    "test_counts": {
+      "wakeup_unit_assertions": 12,
+      "javascript_syntax_files": 4,
+      "manifest_json_files": 2,
+      "package_builds": 2,
+      "real_browser_tests": 0,
+      "relay_integration_tests": 0
+    },
+    "test_results": {
+      "RW-01": "PASS_LOCAL_LOGIC_ONLY",
+      "RW-02": "PASS_LOCAL_LOGIC_ONLY; REAL_SEND_BLOCKED_SEND_PATH",
+      "RW-03": "PASS_LOCAL_SUPPRESSION_LOGIC",
+      "RW-04": "PASS_LOCAL_SUPPRESSION_LOGIC",
+      "RW-05": "PASS_LOCAL_URL_MATCH_LOGIC",
+      "RW-06": "PASS_LOCAL_PERSISTENT_CYCLE_GUARD_LOGIC",
+      "RW-07": "PASS_IMPLEMENTED_NOT_BROWSER_VERIFIED",
+      "RW-08": "NOT_RUN_BROWSER_REGRESSION",
+      "RW-09": "BLOCKED_RELAY",
+      "RW-10": "BLOCKED_RELAY",
+      "boundary_tests": "PARTIAL_PASS: URL/period/suppression/cycle logic covered; browser timing/tab/DOM cases not run",
+      "node_checks": "PASS: node --check wakeup.js/background.js/booster.js/popup.js",
+      "wakeup_test": "PASS: node tuff-brg/addon/test_wakeup.js (12 passed)",
+      "manifest_validation": "PASS: python3 -m json.tool for Chrome and Firefox manifests",
+      "firefox_build": "PASS: bash tuff-brg/addon/build_firefox_addon.sh",
+      "chrome_package": {"status": "BUILT_NOT_COMMITTED", "path": "/tmp/tuff-brg-relay-chrome.zip", "size_bytes": 25504},
+      "firefox_package": {"status": "BUILT_NOT_COMMITTED", "path": "/tmp/tuff-brg-relay-firefox.zip", "size_bytes": 25583}
+    },
+    "evidence": {
+      "send_path": "docs/BRG-RELAY-001.md",
+      "commands": [
+        "node --check tuff-brg/addon/wakeup.js",
+        "node --check tuff-brg/addon/background.js",
+        "node --check tuff-brg/addon/booster.js",
+        "node --check tuff-brg/addon/popup.js",
+        "node tuff-brg/addon/test_wakeup.js",
+        "python3 -m json.tool tuff-brg/addon/manifest.json",
+        "python3 -m json.tool tuff-brg/addon/manifest.firefox.json",
+        "bash tuff-brg/addon/build_firefox_addon.sh",
+        "git diff --check"
+      ],
+      "cpu_memory": "NOT_MEASURED"
+    },
+    "admin_decisions_required": [
+      "監督GPTへ通常メッセージを送る正式・許可済み経路を提示または承認すること。",
+      "Chrome実機、登録監督会話、COSM-Relay連携試験環境を提供すること。"
+    ],
+    "rollback": "TUFF_RELAY_STOP_ALLで全Wakeupを停止可能。今回のWakeup専用ファイル・接続変更のみ撤回可能。既存未コミットans.json/.codegraph/.omo/reportsは保持。"
+  },
+  "BRG-RELAY-001_send_path_2026-11-28": {
+    "task_id": "BRG-RELAY-001",
+    "baseline_commit": "b52b3a0fd51691ec7aec055e52906a51d0d0e7e5",
+    "implementation": "既存Content ScriptのComposer検出、空入力保護、送信直前抑止再確認、通常送信ボタンclick、送信成立確認を追加。Backgroundは送信確認時刻と見送り理由を永続更新。",
+    "send_path": "通常Composer + 通常送信ボタンのDOM操作。非公開API・認証情報・承認操作なし。",
+    "send_confirmation": [
+      "Composer入力後に通常送信ボタンをclick",
+      "Composerが空になる、またはユーザー発言DOMに固定文言が現れることを最大2500ms確認",
+      "確認不能はSEND_CONFIRMATION_UNKNOWNとして成功扱いしない"
+    ],
+    "tests": {
+      "wakeup_unit_assertions": "PASS: 14 passed",
+      "javascript_syntax": "PASS: wakeup.js/background.js/booster.js/popup.js",
+      "manifest_validation": "PASS: Chrome and Firefox",
+      "git_diff_check": "PASS",
+      "real_chrome": "NOT_RUN_USER_INSTALL_REQUIRED",
+      "cosm_relay": "NOT_RUN_USER_COORDINATION_REQUIRED"
+    },
+    "overall_status": "PARTIAL_PASS",
+    "remaining": [
+      "Chromeへのロード後、実会話でRW-01〜RW-08を実機確認",
+      "COSM-Relay監督会話とRW-09/RW-10を連携確認"
+    ],
+    "chrome_load_path": "/mnt/thpdoc/Develop/TUFF-BRG-ECO/tuff-brg/addon",
+    "commit_required": true,
+    "push": "NOT_RUN"
   }
 ,
   "pageindex2gpt_phase0_2026_11_21": {
@@ -1558,5 +1672,84 @@
     "parent_commit_after": "e44c547597a79d66af8fcdaec4268b0e1dce5cb9",
     "parent_pr_head_remote": "568e3c6d4e02eea4bf17919aaf4d59e50c1e403e",
     "remaining_conditions": ["Run runtime 380000-byte and multi-event E2E with free 8787", "Verify WAL readback/count correspondence", "Update private phase3.json without adding private source/pack to Git"]
+  }
+  ,"BRG-P3-E2E-R5_2026-11-28": {
+    "task_id": "BRG-P3-E2E-R5",
+    "project": "COSM-BRG-ECO",
+    "execution_timestamp": "2026-11-28T20:10:10+09:00",
+    "overall_status": "BLOCKED",
+    "baseline_commit": "b52b3a0fd51691ec7aec055e52906a51d0d0e7e5",
+    "result_commit": "b52b3a0fd51691ec7aec055e52906a51d0d0e7e5",
+    "submodule_commit": {
+      "gitlink": "db15dc3f7cd4351acac48dd95fd6437b0f2f9584",
+      "actual_head": "db15dc3f7cd4351acac48dd95fd6437b0f2f9584",
+      "match": true,
+      "working_tree": "clean"
+    },
+    "preflight": {
+      "existing_restructure_complete": "UNVERIFIED",
+      "pr_1_merged_to_main": "NOT_CONFIRMED",
+      "local_main": "feb6145278c5360a6dd337a2ffe8b32d5e764ff4",
+      "origin_main_tracking": "feb6145278c5360a6dd337a2ffe8b32d5e764ff4",
+      "current_branch": "chore/add-pageindex2gpt-submodule",
+      "current_head": "b52b3a0fd51691ec7aec055e52906a51d0d0e7e5",
+      "main_current_head_match": false,
+      "parent_working_tree": "UNTRACKED:.codegraph/,.omo/,reports/",
+      "design_spec_read": ["AGENTS.md", "docs/ARCHITECTURE_SPEC.md", "PageIndex2GPT/README.md"],
+      "ans_json_read": true,
+      "restructure_diff": "main..HEAD contains 8 changed paths, including PageIndex2GPT gitlink and ans.json",
+      "remote_verification": {
+        "command": "GIT_SSH_COMMAND='ssh -i \"$gitssh\" -o IdentitiesOnly=yes' git ls-remote origin refs/heads/main refs/pull/1/head",
+        "result": "FAIL",
+        "exit_code": 128,
+        "error_class": "SSH_PERMISSION_DENIED_PUBLICKEY"
+      }
+    },
+    "test_cases": [],
+    "test_counts": {
+      "executed": 0,
+      "not_executed_due_to_preflight": 0,
+      "functional_pass_zero_is_not_claimed": true
+    },
+    "test_results": {
+      "R5-01": "NOT_RUN_PRE_FLIGHT_BLOCKED",
+      "R5-02": "NOT_RUN_PRE_FLIGHT_BLOCKED",
+      "R5-03": "NOT_RUN_PRE_FLIGHT_BLOCKED",
+      "R5-04": "NOT_RUN_PRE_FLIGHT_BLOCKED",
+      "R5-05": "NOT_RUN_PRE_FLIGHT_BLOCKED",
+      "R5-06": "NOT_RUN_PRE_FLIGHT_BLOCKED"
+    },
+    "performance_before": "NOT_MEASURED",
+    "performance_after": "NOT_MEASURED",
+    "modified_files": ["ans.json"],
+    "regressions": [],
+    "blockers": [
+      {
+        "id": "R5-PREFLIGHT-001",
+        "kind": "BASELINE_NOT_MAIN",
+        "detail": "検証開始時HEADはmainではなく chore/add-pageindex2gpt-submodule。local main/origin/mainはfeb6145で、HEADはb52b3a0。"
+      },
+      {
+        "id": "R5-PREFLIGHT-002",
+        "kind": "REMOTE_AUTH_UNVERIFIED",
+        "detail": "gitsshを明示使用したgit ls-remoteがPermission denied (publickey), exit 128。remote mainおよびPR #1 merge状態を確認不能。"
+      },
+      {
+        "id": "R5-PREFLIGHT-003",
+        "kind": "PORT_OCCUPIED",
+        "detail": "127.0.0.1:8787はheadroom PID 1556がLISTEN。既存プロセスを停止せず、隔離BRG起動条件を確保できない。"
+      }
+    ],
+    "admin_decisions_required": [
+      "PR #1がmainへマージ済みであることを確認し、マージ済みmainのSHAを提示すること。",
+      "GitHub SSH認証を復旧するか、認証済みremote main/PR #1の確認証跡を提供すること。",
+      "既存Headroomを維持したまま利用可能な隔離ネットワーク・ポート・WAL出力先を指定すること。"
+    ],
+    "environment_observations": {
+      "headroom_port_8787": "LISTEN pid=1556",
+      "parent_untracked_preserved": [".codegraph/", ".omo/", "reports/"],
+      "external_llm": "NOT_REACHED"
+    },
+    "next_action": "管理者がpreflight blockerを解消した後、マージ済みmain SHAをbaselineとして再開する。"
   }
 }
