@@ -1519,7 +1519,7 @@
       "registered_record": "ON / CONTENT_SCRIPT_UNAVAILABLE",
       "interpretation": "現在のGeminiタブはChatGPT対象外。登録済みChatGPTタブにはContent Script応答なし。送信処理停止か以前の拡張ロード状態かをprobeで切り分ける。"
     },
-    "probe_fix": "登録済み各会話タブへTUFF_RELAY_PROBEを送り、CONTENT_SCRIPT_LOADED/UNAVAILABLEとtab URLをPopupに表示する。"
+    "probe_fix": "登録済み各会話タブへTUFF_RELAY_PROBEを送り、CONTENT_SCRIPT_LOADED/WAKEUP_ONLY_NO_BOOSTER/UNAVAILABLEとtab URLをPopupに表示する。Wakeup専用スクリプト自体がprobeに応答するため、booster初期化失敗と未ロードを区別する。"
   }
 ,
   "pageindex2gpt_phase0_2026_11_21": {

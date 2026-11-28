@@ -168,7 +168,8 @@ async function probeRelayRecords(records) {
           resolve({ conversationId: record.conversationId, status: "CONTENT_SCRIPT_UNAVAILABLE", tabId: target.id, url: target.url });
           return;
         }
-        resolve({ conversationId: record.conversationId, status: response && response.loaded ? "CONTENT_SCRIPT_LOADED" : "CONTENT_SCRIPT_INVALID", tabId: target.id, url: target.url, marker: response && response.marker });
+        const status = response && response.loaded ? (response.boosterLoaded ? "CONTENT_SCRIPT_LOADED" : "WAKEUP_ONLY_NO_BOOSTER") : "CONTENT_SCRIPT_INVALID";
+        resolve({ conversationId: record.conversationId, status, tabId: target.id, url: target.url, marker: response && response.marker });
       });
     });
   }));

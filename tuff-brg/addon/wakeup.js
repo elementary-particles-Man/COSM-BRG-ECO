@@ -34,4 +34,17 @@
   }
   function currentCycle(nowMs, seconds) { return Math.floor(Number(nowMs) / (periodSeconds(seconds) * 1000)); }
   root.TUFFRelayWakeup = Object.freeze({ MESSAGE, PERIODS, PREFIX, alarmName, conversationIdFromUrl, normalizeConversationUrl, periodSeconds, shouldSuppress, currentCycle });
+  if (typeof document !== "undefined" && typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage) {
+    chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+      if (!message || message.type !== "TUFF_RELAY_PROBE") return;
+      sendResponse({
+        ok: true,
+        loaded: true,
+        marker: "TUFF_RELAY_WAKEUP_V1",
+        boosterLoaded: root.__TUFF_RELAY_COMPOSER_V1__ === true,
+        conversationId: conversationIdFromUrl(location.href),
+        href: location.href
+      });
+    });
+  }
 })(typeof globalThis !== "undefined" ? globalThis : self);

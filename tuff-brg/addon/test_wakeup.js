@@ -10,6 +10,8 @@ const popupSource = fs.readFileSync(path.join(__dirname, "popup.js"), "utf8");
 assert.ok(!popupSource.includes('`送信経路: BLOCKED_SEND_PATH'));
 assert.ok(popupSource.includes("送信経路: 通常Composer"));
 assert.ok(popupSource.includes("probe.status"));
+const wakeupSource = fs.readFileSync(path.join(__dirname, "wakeup.js"), "utf8");
+assert.ok(wakeupSource.includes("TUFF_RELAY_PROBE"));
 assert.strictEqual(w.normalizeConversationUrl("https://chatgpt.com/c/abc?x=1"), "https://chatgpt.com/c/abc");
 assert.strictEqual(w.conversationIdFromUrl("https://chatgpt.com/c/abc"), "abc");
 assert.strictEqual(w.normalizeConversationUrl("https://chatgpt.com/share/abc"), "");
