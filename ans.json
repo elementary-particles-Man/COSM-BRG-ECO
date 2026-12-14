@@ -198,7 +198,7 @@
     }
   },
   "type": "RESPONSE",
-  "status": "DONE",
+  "status": "PASS",
   "phase": "PHASE_4_RELEASE_PREP",
   "tasks": {
     "TASK-013": {
@@ -1971,8 +1971,15 @@
       "ssh_push_failure": "Permission denied (publickey); origin URL preserved as SSH",
       "https_push_and_fetch": "PASS"
     },
-    "parent_update_scope": ["PageIndex2GPT gitlink", "ans.json"],
-    "preserved_unrelated_changes": [".codegraph/", ".omo/", "reports/"],
+    "parent_update_scope": [
+      "PageIndex2GPT gitlink",
+      "ans.json"
+    ],
+    "preserved_unrelated_changes": [
+      ".codegraph/",
+      ".omo/",
+      "reports/"
+    ],
     "formal_abi_status": "ADMIN_PENDING; proposal remains explicitly non-formal until approval",
     "private_source_or_dictionary_bytes_committed": false,
     "remaining_items": [],
@@ -1983,5 +1990,10 @@
       "full Silesia and full Pizza & Chili CPU evaluation remain separately bounded follow-up work"
     ],
     "origin_ssh_url_preserved": true
-  }
+  },
+  "task_id": "COSM-PIG-RC1-RELEASE-001",
+  "pig_submodule_commit": "b61c0643939ba1a230b56d3bb241a24e173c7c01",
+  "approved_baseline_pig_commit": "e311be9f7ca5063ae9b640f01b846d91c2e593f9",
+  "approved_baseline_parent_commit": "fbde351c3572b6ffda4eaba0bc9b666d158f8f1e",
+  "release_binary_sha256": "32a6c96e3be1c01e0d1adf78733ce9476c30cfbad8af5f07db56f46111f46222"
 }
