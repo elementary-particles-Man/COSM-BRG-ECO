@@ -1941,5 +1941,35 @@
       "live_conversation_wakeup_transmission": "NOT_RUN",
       "three_round_trip_without_human_intermediary": "NOT_RUN"
     }
+  },
+  "COSM-PIG-PUBLISH-FIX-001-R1": {
+    "task_id": "COSM-PIG-PUBLISH-FIX-001-R1",
+    "status": "PENDING_PARENT_COMMIT",
+    "parent_repository": "/mnt/thpdoc/Develop/COSM-BRG-ECO",
+    "parent_branch": "chore/add-pageindex2gpt-submodule",
+    "parent_head_before": "b864c14",
+    "pig_repository": "/mnt/thpdoc/Develop/COSM-BRG-ECO/PageIndex2GPT",
+    "pig_remote": "https://github.com/elementary-particles-Man/PageIndex2GPT.git",
+    "pig_branch": "codex/COSM-PIG-P0-EX-004",
+    "pig_implementation_commit": "fdaa073947584d38d7c50b887b6fccb1252facf8",
+    "pig_publication_commits": [
+      "6014974169f0256c9e00983955466cd716548a80",
+      "e311be9f7ca5063ae9b640f01b846d91c2e593f9"
+    ],
+    "pig_remote_ref": "refs/heads/codex/COSM-PIG-P0-EX-004",
+    "pig_remote_verification": "PASS; git fetch, git ls-remote, and ancestor check",
+    "submodule_pointer_before": "db15dc3f7cd4351acac48dd95fd6437b0f2f9584",
+    "submodule_pointer_after": "e311be9f7ca5063ae9b640f01b846d91c2e593f9",
+    "parent_remote": "git@github.com:elementary-particles-Man/COSM-BRG-ECO.git",
+    "parent_remote_ref": "refs/heads/chore/add-pageindex2gpt-submodule",
+    "parent_update_scope": ["PageIndex2GPT gitlink", "ans.json"],
+    "preserved_unrelated_changes": [".codegraph/", ".omo/", "reports/"],
+    "formal_abi_status": "ADMIN_PENDING; proposal remains explicitly non-formal until approval",
+    "private_source_or_dictionary_bytes_committed": false,
+    "remaining_items": [
+      "stage parent gitlink and ans.json",
+      "commit and push parent development branch",
+      "fetch parent remote and verify pointer/report completion gates"
+    ]
   }
 }
