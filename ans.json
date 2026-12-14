@@ -1944,7 +1944,7 @@
   },
   "COSM-PIG-PUBLISH-FIX-001-R1": {
     "task_id": "COSM-PIG-PUBLISH-FIX-001-R1",
-    "status": "PENDING_PARENT_COMMIT",
+    "status": "PUBLISHED",
     "parent_repository": "/mnt/thpdoc/Develop/COSM-BRG-ECO",
     "parent_branch": "chore/add-pageindex2gpt-submodule",
     "parent_head_before": "b864c14",
@@ -1962,14 +1962,26 @@
     "submodule_pointer_after": "e311be9f7ca5063ae9b640f01b846d91c2e593f9",
     "parent_remote": "git@github.com:elementary-particles-Man/COSM-BRG-ECO.git",
     "parent_remote_ref": "refs/heads/chore/add-pageindex2gpt-submodule",
+    "parent_commit": "19fe93b3d8a3a299520f9e2060fcb61babf6c046",
+    "parent_remote_verification": {
+      "fetch_endpoint": "https://github.com/elementary-particles-Man/COSM-BRG-ECO.git",
+      "remote_ref_sha256": "19fe93b3d8a3a299520f9e2060fcb61babf6c046",
+      "submodule_pointer_at_remote": "e311be9f7ca5063ae9b640f01b846d91c2e593f9",
+      "ans_status_at_remote_before_final_report": "PENDING_PARENT_COMMIT",
+      "ssh_push_failure": "Permission denied (publickey); origin URL preserved as SSH",
+      "https_push_and_fetch": "PASS"
+    },
     "parent_update_scope": ["PageIndex2GPT gitlink", "ans.json"],
     "preserved_unrelated_changes": [".codegraph/", ".omo/", "reports/"],
     "formal_abi_status": "ADMIN_PENDING; proposal remains explicitly non-formal until approval",
     "private_source_or_dictionary_bytes_committed": false,
     "remaining_items": [
-      "stage parent gitlink and ans.json",
-      "commit and push parent development branch",
-      "fetch parent remote and verify pointer/report completion gates"
-    ]
+      "push this final parent report update and re-fetch the final parent commit"
+    ],
+    "external_followup": [
+      "formal FM-index ABI approval remains ADMIN_PENDING",
+      "full Silesia and full Pizza & Chili CPU evaluation remain separately bounded follow-up work"
+    ],
+    "publication_status": "PARENT_PUSHED_REMOTE_VERIFICATION_UPDATE_PENDING"
   }
 }
