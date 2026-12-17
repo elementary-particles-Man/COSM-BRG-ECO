@@ -198,7 +198,7 @@
     }
   },
   "type": "RESPONSE",
-  "status": "PASS",
+  "status": "PARTIAL",
   "phase": "PHASE_4_RELEASE_PREP",
   "tasks": {
     "TASK-013": {
@@ -1699,7 +1699,7 @@
       "wal_before_bytes": 0,
       "wal_after_bytes": 380422,
       "result_status": "GRAY_MID",
-      "confidence": 0,
+      "confidence": 0.0,
       "sigint_exit": 0
     },
     "error_taxonomy": {
@@ -1991,57 +1991,9 @@
     ],
     "origin_ssh_url_preserved": true
   },
-  "task_id": "COSM-PIG-RC1-DOC-FIX-001",
-  "pig_submodule_commit": "4efa5a8d6d12f1161f655685c02d6fa35127ac2c",
+  "task_id": "COSM-PIA-MCP-API-001",
+  "pig_submodule_commit": "05e4f6d2824469e4fd9b12c7fb29fc5c2ae9b92d",
   "approved_baseline_pig_commit": "e311be9f7ca5063ae9b640f01b846d91c2e593f9",
   "approved_baseline_parent_commit": "fbde351c3572b6ffda4eaba0bc9b666d158f8f1e",
-  "release_binary_sha256": "32a6c96e3be1c01e0d1adf78733ce9476c30cfbad8af5f07db56f46111f46222",
-  "rc1_closure_001": {
-    "task_id": "COSM-PIG-RC1-CLOSURE-001",
-    "status": "PASS_DOCUMENTATION_PUBLICATION",
-    "authority": "COSM-PIG ADMIN",
-    "pig_baseline": "82a08a1bdbeb1a152e840d7da33bcf559dd264e2",
-    "pig_commit": "4efa5a8d6d12f1161f655685c02d6fa35127ac2c",
-    "parent_baseline": "3d5dc11057afcecb45be30021895a6e474d6b035",
-    "approved_implementation": "e311be9f7ca5063ae9b640f01b846d91c2e593f9",
-    "approved_parent_baseline": "fbde351c3572b6ffda4eaba0bc9b666d158f8f1e",
-    "scope": "AI-first docs, exact MCP tool schema extracted from existing code, host runbook, closure record",
-    "changed_paths": [
-      "AGENTS.md",
-      "README.md",
-      "ans.json",
-      "docs/ai-usage.md",
-      "docs/architecture.md",
-      "docs/operations.md",
-      "docs/operator-runbook.md",
-      "docs/ph-handoff-006.md",
-      "docs/pig-ai-contract.json",
-      "docs/rc1-approval-record.md",
-      "docs/rc1-closure.md"
-    ],
-    "runtime_code_changed": false,
-    "runtime_reexecution": "NOT_RUN; prior 25 tests PASS reported",
-    "formal_abi_changed": false,
-    "previous_reports_preserved": true,
-    "remaining_performance_work": "DEFERRED_APPROVED",
-    "publication_method": "GitHub Git Data API fast-forward; expected branch heads checked",
-    "release_binary_sha256": "32a6c96e3be1c01e0d1adf78733ce9476c30cfbad8af5f07db56f46111f46222",
-    "verified_document_commit": "23487a6c1a804d416b1042bf28c1052411a8c040",
-    "verified_parent_commit": "dbb879c4ca3d45e185bd547e4058b928d624855e",
-    "static_remote_checks": {
-      "pig_head": "PASS",
-      "parent_head": "PASS",
-      "pointer": "PASS",
-      "main_unchanged": "PASS",
-      "report_alignment": "PASS",
-      "exact_tool_schema": "PASS",
-      "runtime_unchanged": "PASS",
-      "approval_hash_correct": "PASS",
-      "abi_approved": "PASS",
-      "documents_retrieved": "PASS",
-      "readme_links": "PASS",
-      "deferred_preserved": "PASS"
-    },
-    "final_report_update": "PIG report-only commit synchronized; no runtime changes"
-  }
+  "release_binary_sha256": "7e418cd450c9852d4932ff0e3ab2a61f3c5caa085a72de03470acc36ab9c1008"
 }
