@@ -1991,9 +1991,9 @@
     ],
     "origin_ssh_url_preserved": true
   },
-  "task_id": "COSM-PIA-MCP-API-001",
-  "pig_submodule_commit": "05e4f6d2824469e4fd9b12c7fb29fc5c2ae9b92d",
+  "task_id": "COSM-PIA-MCP-API-FIX-001",
+  "pig_submodule_commit": "53f3d18bec63d63de66e33115b3aaca7fe389b92",
   "approved_baseline_pig_commit": "e311be9f7ca5063ae9b640f01b846d91c2e593f9",
   "approved_baseline_parent_commit": "fbde351c3572b6ffda4eaba0bc9b666d158f8f1e",
-  "release_binary_sha256": "7e418cd450c9852d4932ff0e3ab2a61f3c5caa085a72de03470acc36ab9c1008"
+  "release_binary_sha256": "335723365541152c5212678615e1e4e7796d9ecde1be91d864bb23176f064f43"
 }
