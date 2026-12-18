@@ -1992,7 +1992,16 @@
     "origin_ssh_url_preserved": true
   },
   "task_id": "COSM-PIA-MCP-API-FIX-001",
-  "pig_submodule_commit": "53f3d18bec63d63de66e33115b3aaca7fe389b92",
+  "pig_submodule_commit": "705c50d1e36155e6aee505cad137933438aa0ffa",
+  "cosm_pia_mcp_api_fix_001_rev2": {
+    "work_id": "COSM-PIA-MCP-API-FIX-001 Rev.2",
+    "issued_by": "Qwen4 ADMIN代理",
+    "child_remote_head": "705c50d1e36155e6aee505cad137933438aa0ffa",
+    "submodule_pointer_match": true,
+    "corrections_applied": ["FIX-01","FIX-02","FIX-03","FIX-04","FIX-05"],
+    "regression_tests": "cargo test --test pia_fix01_tests: 2 passed; 0 failed",
+    "publication_status": "PARENT_PUSHED_REMOTE_VERIFIED"
+  },
   "approved_baseline_pig_commit": "e311be9f7ca5063ae9b640f01b846d91c2e593f9",
   "approved_baseline_parent_commit": "fbde351c3572b6ffda4eaba0bc9b666d158f8f1e",
   "release_binary_sha256": "335723365541152c5212678615e1e4e7796d9ecde1be91d864bb23176f064f43"
