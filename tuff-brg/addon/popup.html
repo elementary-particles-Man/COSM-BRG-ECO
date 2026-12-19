@@ -132,9 +132,25 @@
     </div>
     <div class="muted">Pending Fact Proposals</div>
     <div id="list"></div>
+    <div class="relay">
+      <div class="tag">MLA Memory Connector</div>
+      <div style="margin-bottom:6px"><input id="mla-url" style="width:100%" placeholder="https://xxx.trycloudflare.com"></div>
+      <div style="margin-bottom:6px"><input id="mla-token" type="password" style="width:100%" placeholder="MLA_HTTP_TOKEN"></div>
+      <div style="margin-bottom:6px"><textarea id="mla-arg" rows="2" style="width:100%" placeholder="検索語 / 資料名 / 登録内容"></textarea></div>
+      <div class="actions">
+        <button id="mla-save" class="btn">設定保存</button>
+        <button id="mla-health" class="btn">疎通確認</button>
+        <button id="mla-list" class="btn">資料一覧</button>
+        <button id="mla-search" class="btn">検索</button>
+        <button id="mla-read" class="btn">取得</button>
+        <button id="mla-register" class="btn">登録</button>
+      </div>
+      <div id="mla-result" class="status"></div>
+    </div>
   </div>
   <script src="wakeup.js"></script>
   <script src="wakeup_v2.js"></script>
   <script src="popup.js"></script>
+  <script src="mla.js"></script>
 </body>
 </html>
