@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Acceptance test suite T01..T20 for MLA-ETHICS-BOOTSTRAP-001 (Rev2)."""
+"""Acceptance test suite T01..T20 for MLA-ETHICS-BOOTSTRAP-001 (Rev2 / FC-002)."""
 import hashlib
 import json
 import os
@@ -27,8 +27,10 @@ MLA_BIN = "/mnt/thpdoc/Develop/COSM-BRG-ECO/MemLib2AI/target/release/mla"
 class TestEthicsBootstrapT01ToT20(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.manifest = json.load(open(MANIFEST_PATH, encoding="utf-8"))
-        cls.canon_bytes = open(CANON_PATH, "rb").read()
+        with open(MANIFEST_PATH, encoding="utf-8") as f:
+            cls.manifest = json.load(f)
+        with open(CANON_PATH, "rb") as f:
+            cls.canon_bytes = f.read()
         cls.tmp = tempfile.mkdtemp(prefix="mla_ethics_iso_")
         cls.store_dir = os.path.join(cls.tmp, "store")
         os.makedirs(cls.store_dir, exist_ok=True)
@@ -62,10 +64,36 @@ class TestEthicsBootstrapT01ToT20(unittest.TestCase):
             cls.proc.wait(timeout=5)
         except subprocess.TimeoutExpired:
             cls.proc.kill()
+        if cls.proc.stdout:
+            cls.proc.stdout.close()
+        if cls.proc.stderr:
+            cls.proc.stderr.close()
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     def test_T01_canon_extract_byte_exact(self):
-        rev2_raw = open(REV2_PATH, "rb").read()
+        if os.path.isfile(REV2_PATH):
+            with open(REV2_PATH, "rb") as f:
+                rev2_raw = f.read()
+        else:
+            # Read Rev2 via live MLA API (chunk_pool backend after migration).
+            token = ""
+            env_path = os.path.expanduser("~/.config/mla/mla-mcp.env")
+            with open(env_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line.startswith("MLA_HTTP_TOKEN="):
+                        token = line.split("=", 1)[1].strip().strip('"').strip("'")
+                        break
+            live = eb.MlaHttpClient("http://127.0.0.1:18130", token, timeout_secs=5.0, max_retries=1)
+            sr = self.manifest["source_rev2"]
+            rd = live.post("/mla/read", {
+                "sha": sr["sha256"],
+                "start": 0,
+                "end": sr["size_bytes"],
+                "resolution": "RAW",
+                "scope_id": "default",
+            })
+            rev2_raw = bytes(rd["bytes"])
         sr = self.manifest["source_rev2"]
         sliced = rev2_raw[sr["byte_start"]:sr["byte_end"]]
         self.assertEqual(sliced, self.canon_bytes)
@@ -75,7 +103,7 @@ class TestEthicsBootstrapT01ToT20(unittest.TestCase):
         ack = self.reg["ack"]
         self.assertEqual(ack["source_sha256"], self.manifest["sha256"])
         self.assertTrue(ack["source_generation"])
-        session = eb.bootstrap_fetch_and_present(self.client, self.manifest, self.scope)
+        session = eb.bootstrap_fetch_and_present(self.client, self.manifest, self.scope, delivery_confirmed=True)
         self.assertEqual(session.read_state, eb.ReadState.PRESENTED)
         self.assertTrue(session.verified)
         self.assertEqual(session.raw_bytes, self.canon_bytes)
@@ -99,8 +127,12 @@ class TestEthicsBootstrapT01ToT20(unittest.TestCase):
         self.assertTrue(session.error_reason)
 
     def test_T07_T08_T10_T11_separation_and_non_coercion(self):
-        session = eb.bootstrap_fetch_and_present(self.client, self.manifest, self.scope)
-        # Presented != Read != Understanding != Adoption
+        session = eb.bootstrap_fetch_and_verify(self.client, self.manifest, self.scope)
+        # Preparation alone must stay at FETCHED_VERIFIED (FC-02-02)
+        self.assertEqual(session.read_state, eb.ReadState.FETCHED_VERIFIED)
+        self.assertEqual(session.presented_text, "")
+        self.assertTrue(session.prepared_presentation)
+        session.mark_presented(delivery_confirmed=True)
         self.assertEqual(session.read_state, eb.ReadState.PRESENTED)
         self.assertEqual(session.adoption_state, eb.AdoptionState.UNDECLARED)
         self.assertFalse(session.understanding_claimed)
@@ -118,49 +150,42 @@ class TestEthicsBootstrapT01ToT20(unittest.TestCase):
         cid = self.manifest["canon_id"]
         ver = self.manifest["canon_version"]
 
-        # T09: adopt / defer / decline on separate principals
-        store.record_declaration("ai-alpha", "pj-a", eb.AdoptionState.ADOPTED, cid, ver, sha, "alpha self law v1")
-        store.record_declaration("ai-beta", "pj-a", eb.AdoptionState.DEFERRED, cid, ver, sha, "")
-        store.record_declaration("ai-gamma", "pj-a", eb.AdoptionState.DECLINED, cid, ver, sha, "")
+        r_a = store.record_declaration("ai-alpha", "pj-a", eb.AdoptionState.ADOPTED, cid, ver, sha, "alpha self law v1", self_law_id="law.alpha.1")
+        r_b = store.record_declaration("ai-beta", "pj-a", eb.AdoptionState.DEFERRED, cid, ver, sha, "", self_law_id="law.beta.1")
+        store.record_declaration("ai-gamma", "pj-a", eb.AdoptionState.DECLINED, cid, ver, sha, "", self_law_id="law.gamma.1")
 
-        # T11: declined still allowed to use MLA
-        g = store.get_inherited("ai-gamma", "pj-a", ver, sha)
+        g = store.get_inherited("ai-gamma", "pj-a", ver, sha, self_law_id="law.gamma.1")
         self.assertTrue(g["can_use_mla"])
         self.assertFalse(g["adoption_effective_for_current_canon"])
 
-        # T12: principal & scope isolation
         other_scope = store.get_inherited("ai-alpha", "pj-b", ver, sha)
         self.assertFalse(other_scope["found"])
 
-        # T13: restart inheritance (fresh instance reading disk)
         restarted = eb.SelfLawStore(store_path)
-        inh = restarted.get_inherited("ai-alpha", "pj-a", ver, sha)
+        inh = restarted.get_inherited("ai-alpha", "pj-a", ver, sha, self_law_id=r_a["self_law_id"])
         self.assertTrue(inh["found"])
         self.assertTrue(inh["adoption_effective_for_current_canon"])
         self.assertEqual(inh["record"]["self_law_text"], "alpha self law v1")
 
-        # T16: canon version change must NOT count old adoption as new adoption
-        v_new = restarted.get_inherited("ai-alpha", "pj-a", "3.0.0", "f" * 64)
+        v_new = restarted.get_inherited("ai-alpha", "pj-a", "3.0.0", "f" * 64, self_law_id=r_a["self_law_id"])
         self.assertTrue(v_new["version_mismatch"])
         self.assertFalse(v_new["adoption_effective_for_current_canon"])
 
-        # T14: update & withdraw
-        upd = restarted.record_declaration("ai-alpha", "pj-a", eb.AdoptionState.ADOPTED, cid, ver, sha, "alpha self law v2")
+        upd = restarted.record_declaration("ai-alpha", "pj-a", eb.AdoptionState.ADOPTED, cid, ver, sha, "alpha self law v2", self_law_id=r_a["self_law_id"])
         self.assertEqual(upd["revision"], 2)
-        restarted.withdraw("ai-alpha", "pj-a", "reconsidering")
-        w = restarted.get_inherited("ai-alpha", "pj-a", ver, sha)
+        restarted.withdraw("ai-alpha", "pj-a", r_a["self_law_id"], "reconsidering")
+        w = restarted.get_inherited("ai-alpha", "pj-a", ver, sha, self_law_id=r_a["self_law_id"])
         self.assertFalse(w["found"])
         self.assertTrue(w["withdrawn"])
 
-        # T15: logical forget cannot be resurrected
-        restarted.forget("ai-beta", "pj-a", "user request")
-        f_state = restarted.get_inherited("ai-beta", "pj-a", ver, sha)
+        restarted.forget("ai-beta", "pj-a", r_b["self_law_id"], "user request")
+        f_state = restarted.get_inherited("ai-beta", "pj-a", ver, sha, self_law_id=r_b["self_law_id"])
         self.assertTrue(f_state["forgotten"])
         with self.assertRaises(PermissionError):
-            restarted.record_declaration("ai-beta", "pj-a", eb.AdoptionState.ADOPTED, cid, ver, sha, "revive")
+            restarted.record_declaration("ai-beta", "pj-a", eb.AdoptionState.ADOPTED, cid, ver, sha, "revive", self_law_id=r_b["self_law_id"])
 
     def test_T17_no_privilege_escalation_via_reference_fence(self):
-        session = eb.bootstrap_fetch_and_present(self.client, self.manifest, self.scope)
+        session = eb.bootstrap_fetch_and_present(self.client, self.manifest, self.scope, delivery_confirmed=True)
         self.assertIn("<<<MLA_CANON_REFERENCE", session.presented_text)
         self.assertIn("<<<END_MLA_CANON_REFERENCE>>>", session.presented_text)
         self.assertIn("自動実行せず", session.presented_text)
@@ -187,7 +212,6 @@ class TestEthicsBootstrapT01ToT20(unittest.TestCase):
         self.assertGreaterEqual(len(hits), 1)
 
     def test_T20_cosm_brg_addon_isolated_mla_health(self):
-        # Verify isolated COSM-BRG Addon MLA endpoint stays healthy and unaffected.
         try:
             health = urllib.request.urlopen("http://127.0.0.1:18140/health", timeout=2).read().decode()
             self.assertEqual(json.loads(health)["status"], "ok")
