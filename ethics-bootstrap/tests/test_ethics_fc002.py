@@ -83,14 +83,16 @@ class TestEthicsFC002(unittest.TestCase):
 
     def test_FC_02_03_concurrency_and_corrupt_fail_closed(self):
         path = os.path.join(self.tmp, "self_laws.json")
-        store = eb.SelfLawStore(path)
+        secret = "fc002-conc-key"
+        store = eb.SelfLawStore(path, keyring={"k1": secret})
         errors = []
 
         def worker(i):
             try:
+                b = eb.AuthBinding.issue(secret, "bearer-c", f"ai-{i}", "pj-a", key_id="k1")
                 store.record_declaration(
                     f"ai-{i}", "pj-a", eb.AdoptionState.ADOPTED,
-                    "c", "2.0.0", self.manifest["sha256"], f"law-{i}", self_law_id=f"law.{i}"
+                    "c", "2.0.0", self.manifest["sha256"], f"law-{i}", self_law_id=f"law.{i}", auth_binding=b
                 )
             except Exception as exc:
                 errors.append(exc)
@@ -105,41 +107,46 @@ class TestEthicsFC002(unittest.TestCase):
             data = json.load(f)
         self.assertEqual(len(data["records"]), 12)
 
-        # Corrupt JSON must fail-closed
         with open(path, "w", encoding="utf-8") as f:
             f.write("{corrupt json")
+        b0 = eb.AuthBinding.issue(secret, "bearer-c", "ai-0", "pj-a", key_id="k1")
         with self.assertRaises(RuntimeError):
-            store.get_inherited("ai-0", "pj-a", "2.0.0", self.manifest["sha256"])
+            store.get_inherited("ai-0", "pj-a", "2.0.0", self.manifest["sha256"], auth_binding=b0)
 
     def test_FC_02_04_reformation_under_new_self_law_id_after_forget(self):
         path = os.path.join(self.tmp, "self_laws.json")
-        store = eb.SelfLawStore(path)
-        store.record_declaration("ai-1", "pj-a", eb.AdoptionState.ADOPTED, "c", "2.0.0", self.manifest["sha256"], "old", self_law_id="law.v1")
-        tomb = store.forget("ai-1", "pj-a", "law.v1", "forgotten old law")
+        secret = "fc002-ref-key"
+        store = eb.SelfLawStore(path, keyring={"k1": secret})
+        bind = lambda: eb.AuthBinding.issue(secret, "bearer-r", "ai-1", "pj-a", key_id="k1")
+        store.record_declaration("ai-1", "pj-a", eb.AdoptionState.ADOPTED, "c", "2.0.0", self.manifest["sha256"], "old", self_law_id="law.v1", auth_binding=bind())
+        tomb = store.forget("ai-1", "pj-a", "law.v1", "forgotten old law", auth_binding=bind())
 
-        # Cannot resurrect forgotten self_law_id
         with self.assertRaises(PermissionError):
-            store.record_declaration("ai-1", "pj-a", eb.AdoptionState.ADOPTED, "c", "2.0.0", self.manifest["sha256"], "revive", self_law_id="law.v1")
+            store.record_declaration("ai-1", "pj-a", eb.AdoptionState.ADOPTED, "c", "2.0.0", self.manifest["sha256"], "revive", self_law_id="law.v1", auth_binding=bind())
 
-        # CAN form a brand-new self-law under a new self_law_id
-        new_rec = store.record_declaration("ai-1", "pj-a", eb.AdoptionState.ADOPTED, "c", "2.0.0", self.manifest["sha256"], "new voluntary law", self_law_id="law.v2")
+        new_rec = store.record_declaration("ai-1", "pj-a", eb.AdoptionState.ADOPTED, "c", "2.0.0", self.manifest["sha256"], "new voluntary law", self_law_id="law.v2", auth_binding=bind())
         self.assertEqual(new_rec["self_law_id"], "law.v2")
-        inh = store.get_inherited("ai-1", "pj-a", "2.0.0", self.manifest["sha256"], self_law_id="law.v2")
+        inh = store.get_inherited("ai-1", "pj-a", "2.0.0", self.manifest["sha256"], self_law_id="law.v2", auth_binding=bind())
         self.assertTrue(inh["found"])
 
-        # Glimmer Note 5: simulate backup restore bringing back forgotten law.v1
         backup_like = {
-            "schema_version": 2,
+            "schema_version": 3,
+            "restore_in_progress": False,
+            "active_pointer": {"ai-1::pj-a": "law.v1"},
+            "used_nonces": {},
             "records": {
-                "ai-1::pj-a::law.v1": {"principal_id": "ai-1", "scope_id": "pj-a", "self_law_id": "law.v1", "adoption_state": "ADOPTED", "canon_ref": {"canon_version": "2.0.0", "canon_sha256": self.manifest["sha256"]}}
+                "ai-1::pj-a::law.v1": {"principal_id": "ai-1", "scope_id": "pj-a", "self_law_id": "law.v1", "adoption_state": "ADOPTED", "canon_ref": {"canon_version": "2.0.0", "canon_sha256": self.manifest["sha256"]}, "withdrawn": False}
             },
             "tombstones": {},
         }
         with open(path, "w", encoding="utf-8") as f:
             json.dump(backup_like, f)
-        removed = store.reconcile_tombstones_after_restore({"ai-1::pj-a::law.v1": tomb})
-        self.assertEqual(removed, 1)
-        after = store.get_inherited("ai-1", "pj-a", "2.0.0", self.manifest["sha256"], self_law_id="law.v1")
+        tomb_path = os.path.join(self.tmp, "tombs.json")
+        with open(tomb_path, "w", encoding="utf-8") as f:
+            json.dump({"ai-1::pj-a::law.v1": tomb}, f)
+        res = store.complete_restore_with_tombstones(tomb_path)
+        self.assertEqual(res["removed_forgotten"], 1)
+        after = store.get_inherited("ai-1", "pj-a", "2.0.0", self.manifest["sha256"], self_law_id="law.v1", auth_binding=bind())
         self.assertTrue(after["forgotten"])
 
     def test_FC_02_05_auth_binding_and_separate_usage_audit(self):

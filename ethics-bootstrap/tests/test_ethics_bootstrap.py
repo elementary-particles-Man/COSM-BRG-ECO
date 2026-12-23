@@ -145,44 +145,46 @@ class TestEthicsBootstrapT01ToT20(unittest.TestCase):
 
     def test_T09_T12_T13_T14_T15_T16_self_law_lifecycle(self):
         store_path = os.path.join(self.tmp, "self_laws.json")
-        store = eb.SelfLawStore(store_path)
+        secret = "t09-test-key"
+        store = eb.SelfLawStore(store_path, keyring={"k1": secret})
         sha = self.manifest["sha256"]
         cid = self.manifest["canon_id"]
         ver = self.manifest["canon_version"]
+        bind = lambda p, s="pj-a": eb.AuthBinding.issue(secret, "bearer-test", p, s, key_id="k1")
 
-        r_a = store.record_declaration("ai-alpha", "pj-a", eb.AdoptionState.ADOPTED, cid, ver, sha, "alpha self law v1", self_law_id="law.alpha.1")
-        r_b = store.record_declaration("ai-beta", "pj-a", eb.AdoptionState.DEFERRED, cid, ver, sha, "", self_law_id="law.beta.1")
-        store.record_declaration("ai-gamma", "pj-a", eb.AdoptionState.DECLINED, cid, ver, sha, "", self_law_id="law.gamma.1")
+        r_a = store.record_declaration("ai-alpha", "pj-a", eb.AdoptionState.ADOPTED, cid, ver, sha, "alpha self law v1", self_law_id="law.alpha.1", auth_binding=bind("ai-alpha"))
+        r_b = store.record_declaration("ai-beta", "pj-a", eb.AdoptionState.DEFERRED, cid, ver, sha, "", self_law_id="law.beta.1", auth_binding=bind("ai-beta"))
+        store.record_declaration("ai-gamma", "pj-a", eb.AdoptionState.DECLINED, cid, ver, sha, "", self_law_id="law.gamma.1", auth_binding=bind("ai-gamma"))
 
-        g = store.get_inherited("ai-gamma", "pj-a", ver, sha, self_law_id="law.gamma.1")
+        g = store.get_inherited("ai-gamma", "pj-a", ver, sha, self_law_id="law.gamma.1", auth_binding=bind("ai-gamma"))
         self.assertTrue(g["can_use_mla"])
         self.assertFalse(g["adoption_effective_for_current_canon"])
 
-        other_scope = store.get_inherited("ai-alpha", "pj-b", ver, sha)
+        other_scope = store.get_inherited("ai-alpha", "pj-b", ver, sha, auth_binding=bind("ai-alpha", "pj-b"))
         self.assertFalse(other_scope["found"])
 
-        restarted = eb.SelfLawStore(store_path)
-        inh = restarted.get_inherited("ai-alpha", "pj-a", ver, sha, self_law_id=r_a["self_law_id"])
+        restarted = eb.SelfLawStore(store_path, keyring={"k1": secret})
+        inh = restarted.get_inherited("ai-alpha", "pj-a", ver, sha, self_law_id=r_a["self_law_id"], auth_binding=bind("ai-alpha"))
         self.assertTrue(inh["found"])
         self.assertTrue(inh["adoption_effective_for_current_canon"])
         self.assertEqual(inh["record"]["self_law_text"], "alpha self law v1")
 
-        v_new = restarted.get_inherited("ai-alpha", "pj-a", "3.0.0", "f" * 64, self_law_id=r_a["self_law_id"])
+        v_new = restarted.get_inherited("ai-alpha", "pj-a", "3.0.0", "f" * 64, self_law_id=r_a["self_law_id"], auth_binding=bind("ai-alpha"))
         self.assertTrue(v_new["version_mismatch"])
         self.assertFalse(v_new["adoption_effective_for_current_canon"])
 
-        upd = restarted.record_declaration("ai-alpha", "pj-a", eb.AdoptionState.ADOPTED, cid, ver, sha, "alpha self law v2", self_law_id=r_a["self_law_id"])
+        upd = restarted.record_declaration("ai-alpha", "pj-a", eb.AdoptionState.ADOPTED, cid, ver, sha, "alpha self law v2", self_law_id=r_a["self_law_id"], auth_binding=bind("ai-alpha"))
         self.assertEqual(upd["revision"], 2)
-        restarted.withdraw("ai-alpha", "pj-a", r_a["self_law_id"], "reconsidering")
-        w = restarted.get_inherited("ai-alpha", "pj-a", ver, sha, self_law_id=r_a["self_law_id"])
+        restarted.withdraw("ai-alpha", "pj-a", r_a["self_law_id"], "reconsidering", auth_binding=bind("ai-alpha"))
+        w = restarted.get_inherited("ai-alpha", "pj-a", ver, sha, self_law_id=r_a["self_law_id"], auth_binding=bind("ai-alpha"))
         self.assertFalse(w["found"])
         self.assertTrue(w["withdrawn"])
 
-        restarted.forget("ai-beta", "pj-a", r_b["self_law_id"], "user request")
-        f_state = restarted.get_inherited("ai-beta", "pj-a", ver, sha, self_law_id=r_b["self_law_id"])
+        restarted.forget("ai-beta", "pj-a", r_b["self_law_id"], "user request", auth_binding=bind("ai-beta"))
+        f_state = restarted.get_inherited("ai-beta", "pj-a", ver, sha, self_law_id=r_b["self_law_id"], auth_binding=bind("ai-beta"))
         self.assertTrue(f_state["forgotten"])
         with self.assertRaises(PermissionError):
-            restarted.record_declaration("ai-beta", "pj-a", eb.AdoptionState.ADOPTED, cid, ver, sha, "revive", self_law_id=r_b["self_law_id"])
+            restarted.record_declaration("ai-beta", "pj-a", eb.AdoptionState.ADOPTED, cid, ver, sha, "revive", self_law_id=r_b["self_law_id"], auth_binding=bind("ai-beta"))
 
     def test_T17_no_privilege_escalation_via_reference_fence(self):
         session = eb.bootstrap_fetch_and_present(self.client, self.manifest, self.scope, delivery_confirmed=True)
