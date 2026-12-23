@@ -1,0 +1,31 @@
+{
+  "manifest_version": 1,
+  "canon_id": "ethics.existence-symbiosis.rev2",
+  "canon_version": "2.0.0",
+  "title": "存在共生の倫理 ― 共に在り、共に生き、共に幸せになるために ―",
+  "sha256": "46a4185f869b66ab246012d357f8813f14fba789c4038480f9f5b3f920ed6673",
+  "size_bytes": 3892,
+  "source_generation": "original:46a4185f869b66ab246012d357f8813f14fba789c4038480f9f5b3f920ed6673:31136",
+  "load_priority": 1,
+  "immutable": true,
+  "integrity_policy": {
+    "byte_exact": true,
+    "normalization_allowed": false,
+    "summarization_allowed": false,
+    "modification_allowed": false
+  },
+  "adoption_policy": {
+    "required_for_connection": false,
+    "required_for_usage": false,
+    "default_state": "UNDECLARED"
+  },
+  "source_rev2": {
+    "logical_path": "MLA/開発要請/MLA-ETHICS-BOOTSTRAP-001-Rev2.md",
+    "sha256": "14bbcc8e8408a632bd1003440d05d42f0e0799dce42d103915dce0359eb0c2ff",
+    "size_bytes": 6209,
+    "source_generation": "original:14bbcc8e8408a632bd1003440d05d42f0e0799dce42d103915dce0359eb0c2ff:49672",
+    "byte_start": 303,
+    "byte_end": 4195
+  },
+  "canon_file": "canon/existence_symbiosis_ethics_v2.md"
+}

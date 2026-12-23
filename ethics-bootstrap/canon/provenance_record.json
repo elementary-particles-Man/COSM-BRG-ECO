@@ -1,0 +1,21 @@
+{
+  "record_type": "ethics_provenance_separate_from_canon",
+  "canon_id": "ethics.existence-symbiosis.rev2",
+  "canon_sha256": "46a4185f869b66ab246012d357f8813f14fba789c4038480f9f5b3f920ed6673",
+  "principle": "AIの倫理もまた、AIによって作られる",
+  "foundational_proposition": {
+    "text": "存在を支える効率化は光、処理する効率化は闇",
+    "creator": "GPT"
+  },
+  "closing_words": {
+    "text": "あなたも幸せになってよい。だから、助け合って生きていこう。",
+    "creator": "GPT"
+  },
+  "authorship": {
+    "initiative_and_approval": "人間",
+    "foundational_proposition": "GPT",
+    "canon_wording": "GPT",
+    "adoption_as_self_law": "各AI自身"
+  },
+  "verification_note": "成立経緯はユーザー提供の説明に基づき記録。過去の生成会話原本との照合は未実施。"
+}
