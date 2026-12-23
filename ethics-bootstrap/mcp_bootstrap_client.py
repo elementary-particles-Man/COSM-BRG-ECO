@@ -55,6 +55,8 @@ class MlaMcpClient:
 
     def call_tool(self, name: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
         res = self.rpc("tools/call", {"name": name, "arguments": arguments})
+        if res.get("isError") is True:
+            raise RuntimeError(f"MCP_TOOL_ERROR: {name}")
         sc = res.get("structuredContent")
         if isinstance(sc, dict):
             return sc
@@ -70,8 +72,7 @@ def mcp_bootstrap_fetch_and_verify(
     scope_id: str = "default",
     memory_id: str = "ethics.existence-symbiosis.rev2",
 ) -> tuple[Dict[str, Any], eb.BootstrapSession]:
-    """Run real MCP initialize -> priority mla_read(RAW) -> mla_verify."""
-    init_info = mcp.initialize()
+    """Run real MCP initialize -> priority mla_read(RAW) -> mla_verify safely."""
     session = eb.BootstrapSession(
         canon_id=manifest["canon_id"],
         canon_version=manifest["canon_version"],
@@ -82,17 +83,23 @@ def mcp_bootstrap_fetch_and_verify(
         adoption_state=eb.AdoptionState.UNDECLARED,
         can_use_mla=True,
     )
-    rd = mcp.call_tool(
-        "mla_read",
-        {
-            "sha": session.expected_sha256,
-            "start": 0,
-            "end": session.expected_bytes,
-            "resolution": "RAW",
-            "scope_id": scope_id,
-            "memory_id": memory_id,
-        },
-    )
+    try:
+        init_info = mcp.initialize()
+        rd = mcp.call_tool(
+            "mla_read",
+            {
+                "sha": session.expected_sha256,
+                "start": 0,
+                "end": session.expected_bytes,
+                "resolution": "RAW",
+                "scope_id": scope_id,
+                "memory_id": memory_id,
+            },
+        )
+    except Exception as exc:
+        session.read_state = eb.ReadState.VERIFY_FAILED
+        session.error_reason = str(exc)
+        return {}, session
     data, err_state, err_reason = eb._validate_raw_response(
         rd, 0, session.expected_bytes, session.expected_sha256, session.expected_generation
     )
@@ -109,15 +116,20 @@ def mcp_bootstrap_fetch_and_verify(
         session.read_state = eb.ReadState.VERIFY_FAILED
         session.error_reason = f"SHA256_MISMATCH: {actual_sha}"
         return init_info, session
-    ver = mcp.call_tool(
-        "mla_verify",
-        {
-            "sha": session.expected_sha256,
-            "expected_generation": session.expected_generation,
-            "scope_id": scope_id,
-            "memory_id": memory_id,
-        },
-    )
+    try:
+        ver = mcp.call_tool(
+            "mla_verify",
+            {
+                "sha": session.expected_sha256,
+                "expected_generation": session.expected_generation,
+                "scope_id": scope_id,
+                "memory_id": memory_id,
+            },
+        )
+    except Exception as exc:
+        session.read_state = eb.ReadState.VERIFY_FAILED
+        session.error_reason = f"VERIFY_CALL_FAILED: {exc}"
+        return init_info, session
     if ver.get("verified") is not True or ver.get("actual_generation") != session.expected_generation:
         session.read_state = eb.ReadState.VERIFY_FAILED
         session.error_reason = f"VERIFY_FAILED: {ver}"

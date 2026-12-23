@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""MLA-ETHICS-BOOTSTRAP-001 (Rev2 / FC-003): Ethics Bootstrap & Self-Law Manager.
+"""MLA-ETHICS-BOOTSTRAP-001 (Rev2 / FC-004): Ethics Bootstrap & Self-Law Manager.
 
-FC-003 guarantees:
-- FC-03-01: Auth is strictly fail-closed on production paths (no auth_secret bypass).
-  Signed AuthBinding includes key_id, issued_at, expires_at, and single-use nonce
-  (replay protection). Transport bearer auth never implies AI self-law consent.
-- FC-03-02: Explicit active_pointer per (principal_id, scope_id). Removes implicit
-  candidates[-1] selection. Withdrawing or forgetting B never falls back to A.
-- FC-03-03: Restore contract with restore_in_progress gating, authoritative
-  tombstone verification, active_pointer reconciliation, and fail-closed halt if
-  tombstones cannot be verified.
-- Linux (POSIX fcntl.flock) is the verified target platform.
+FC-004 guarantees:
+- FC-04-01: AuthBinding carries explicit purpose and target_id bound into the
+  HMAC signature. Single-use nonce is consumed on ALL gated operations including
+  get_inherited(). Mismatched purpose/target_id or replayed nonce is rejected.
+- FC-04-02: Restore gate is stored in an independent sentinel file
+  (<state_path>.restore_gate) outside self_laws.json so restoring a stale backup
+  never silently clears restore-in-progress status.
+- FC-04-03: Authoritative restore evidence must be signed, versioned, fresh
+  (generation >= min_generation and >= stored last_tombstone_generation), and
+  explicitly distinguish legitimately empty tombstones (explicitly_empty=True)
+  from missing/corrupt/blank data.
+- Linux (POSIX fcntl.flock) verified target.
 """
 from __future__ import annotations
 
@@ -47,6 +49,7 @@ class AdoptionState(str, Enum):
     DECLINED = "DECLINED"
 
 
+VALID_PURPOSES = frozenset({"auth", "declare", "withdraw", "forget", "select_active", "inherit"})
 SAFE_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 
 
@@ -62,10 +65,12 @@ def sha256_hex(data: bytes) -> str:
 
 @dataclass(frozen=True)
 class AuthBinding:
-    """FC-03-01: Signed, expiring, single-use nonce binding between transport and AI principal."""
+    """FC-04-01: Signed, expiring, purpose- & target-bound single-use AuthBinding."""
     bearer_subject: str
     ai_principal_id: str
     scope_id: str
+    purpose: str
+    target_id: str
     key_id: str
     issued_at: int
     expires_at: int
@@ -78,6 +83,8 @@ class AuthBinding:
         bearer_subject: str,
         ai_principal_id: str,
         scope_id: str,
+        purpose: str = "auth",
+        target_id: str = "",
         key_id: str = "default-key",
         ttl_secs: int = 300,
         now_epoch: Optional[int] = None,
@@ -89,15 +96,24 @@ class AuthBinding:
         validate_safe_id(ai_principal_id, "ai_principal_id")
         validate_safe_id(scope_id, "scope_id")
         validate_safe_id(key_id, "key_id")
+        if purpose not in VALID_PURPOSES:
+            raise ValueError(f"invalid purpose: {purpose}")
+        if target_id:
+            validate_safe_id(target_id, "target_id")
         iat = int(time.time()) if now_epoch is None else int(now_epoch)
         exp = iat + max(1, int(ttl_secs))
         n = validate_safe_id(nonce or uuid.uuid4().hex, "nonce")
-        msg = f"{key_id}\0{bearer_subject}\0{ai_principal_id}\0{scope_id}\0{iat}\0{exp}\0{n}".encode("utf-8")
+        msg = (
+            f"{key_id}\0{bearer_subject}\0{ai_principal_id}\0{scope_id}\0"
+            f"{purpose}\0{target_id}\0{iat}\0{exp}\0{n}"
+        ).encode("utf-8")
         proof = hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
         return AuthBinding(
             bearer_subject=bearer_subject,
             ai_principal_id=ai_principal_id,
             scope_id=scope_id,
+            purpose=purpose,
+            target_id=target_id,
             key_id=key_id,
             issued_at=iat,
             expires_at=exp,
@@ -111,6 +127,8 @@ class AuthBinding:
         revoked_key_ids: Set[str],
         expected_principal: str,
         expected_scope: str,
+        expected_purpose: str,
+        expected_target_id: str = "",
         now_epoch: Optional[int] = None,
     ) -> tuple[bool, str]:
         if not isinstance(keyring, dict) or not keyring:
@@ -125,14 +143,66 @@ class AuthBinding:
             return False, "BINDING_EXPIRED_OR_FUTURE"
         if self.ai_principal_id != expected_principal or self.scope_id != expected_scope:
             return False, "PRINCIPAL_OR_SCOPE_MISMATCH"
+        if self.purpose != expected_purpose:
+            return False, "PURPOSE_MISMATCH"
+        if expected_target_id and self.target_id != expected_target_id:
+            return False, "TARGET_ID_MISMATCH"
         msg = (
-            f"{self.key_id}\0{self.bearer_subject}\0{self.ai_principal_id}\0"
-            f"{self.scope_id}\0{self.issued_at}\0{self.expires_at}\0{self.nonce}"
+            f"{self.key_id}\0{self.bearer_subject}\0{self.ai_principal_id}\0{self.scope_id}\0"
+            f"{self.purpose}\0{self.target_id}\0{self.issued_at}\0{self.expires_at}\0{self.nonce}"
         ).encode("utf-8")
         expected = hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
         if not hmac.compare_digest(expected, self.binding_proof):
             return False, "INVALID_SIGNATURE"
         return True, "OK"
+
+
+def sign_restore_evidence(
+    secret: str,
+    generation: int,
+    tombstones: Dict[str, Dict[str, Any]],
+    withdrawn_ids: Optional[list[str]] = None,
+    explicitly_empty: bool = False,
+) -> Dict[str, Any]:
+    """Build a signed FC-04-03 authoritative restore evidence envelope."""
+    body = {
+        "manifest_version": 1,
+        "generation": int(generation),
+        "explicitly_empty": bool(explicitly_empty),
+        "tombstones": tombstones,
+        "withdrawn_ids": list(withdrawn_ids or []),
+    }
+    canonical = json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    sig = hmac.new(secret.encode("utf-8"), canonical, hashlib.sha256).hexdigest()
+    body["signature"] = sig
+    return body
+
+
+def verify_restore_evidence(secret: str, evidence: Any, min_generation: int = 0) -> tuple[bool, str]:
+    if not isinstance(evidence, dict):
+        return False, "RESTORE_EVIDENCE_NOT_OBJECT"
+    if evidence.get("manifest_version") != 1:
+        return False, "RESTORE_MANIFEST_VERSION_INVALID"
+    gen = evidence.get("generation")
+    if not isinstance(gen, int) or isinstance(gen, bool) or gen < 0:
+        return False, "RESTORE_GENERATION_INVALID"
+    if gen < min_generation:
+        return False, "RESTORE_EVIDENCE_STALE"
+    tombs = evidence.get("tombstones")
+    withdrawn = evidence.get("withdrawn_ids", [])
+    if not isinstance(tombs, dict) or not isinstance(withdrawn, list):
+        return False, "RESTORE_BODY_INVALID"
+    if not tombs and evidence.get("explicitly_empty") is not True:
+        return False, "RESTORE_EMPTY_NOT_EXPLICIT"
+    sig = evidence.get("signature")
+    if not isinstance(sig, str) or not sig:
+        return False, "RESTORE_SIGNATURE_MISSING"
+    body = {k: v for k, v in evidence.items() if k != "signature"}
+    canonical = json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    expected = hmac.new(secret.encode("utf-8"), canonical, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, sig):
+        return False, "RESTORE_SIGNATURE_INVALID"
+    return True, "OK"
 
 
 class MlaHttpClient:
@@ -187,7 +257,7 @@ class BootstrapSession:
     expected_generation: str
     read_state: ReadState = ReadState.UNREAD
     adoption_state: AdoptionState = AdoptionState.UNDECLARED
-    can_use_mla: bool = True  # Adoption is NEVER a connection/usage gate.
+    can_use_mla: bool = True
     error_reason: str = ""
     prepared_presentation: str = ""
     presented_text: str = ""
@@ -423,7 +493,7 @@ def _fsync_parent_dir(path: str) -> None:
 
 
 class SelfLawStore:
-    """FC-03-01 / FC-03-02 / FC-03-03: Fail-closed auth, explicit active_pointer, restore contract."""
+    """FC-04-01 / FC-04-02 / FC-04-03: Purpose-bound auth, independent restore gate, signed evidence."""
 
     def __init__(
         self,
@@ -435,6 +505,8 @@ class SelfLawStore:
     ):
         self.state_path = os.path.abspath(state_path)
         self.lock_path = f"{self.state_path}.lock"
+        # FC-04-02: Restore gate lives outside self_laws.json so stale backups cannot clear it.
+        self.restore_gate_path = f"{self.state_path}.restore_gate"
         if keyring is not None:
             self.keyring = dict(keyring)
         elif auth_secret is not None:
@@ -457,11 +529,14 @@ class SelfLawStore:
         finally:
             os.close(fd)
 
+    def _is_restore_gated(self) -> bool:
+        return os.path.exists(self.restore_gate_path)
+
     def _load_unlocked(self) -> Dict[str, Any]:
         if not os.path.isfile(self.state_path):
             return {
-                "schema_version": 3,
-                "restore_in_progress": False,
+                "schema_version": 4,
+                "last_tombstone_generation": 0,
                 "active_pointer": {},
                 "used_nonces": {},
                 "records": {},
@@ -474,7 +549,7 @@ class SelfLawStore:
             raise RuntimeError(f"FAIL_CLOSED_CORRUPT_STORE: {exc}") from exc
         if not isinstance(data, dict) or not isinstance(data.get("records"), dict) or not isinstance(data.get("tombstones"), dict):
             raise RuntimeError("FAIL_CLOSED_INVALID_STORE_SCHEMA")
-        data.setdefault("restore_in_progress", False)
+        data.setdefault("last_tombstone_generation", 0)
         data.setdefault("active_pointer", {})
         data.setdefault("used_nonces", {})
         return data
@@ -513,16 +588,23 @@ class SelfLawStore:
         data: Dict[str, Any],
         principal_id: str,
         scope_id: str,
+        purpose: str,
+        target_id: str,
         auth_binding: Optional[AuthBinding],
         now_epoch: Optional[int] = None,
     ) -> None:
-        # FC-03-01: Strictly fail-closed. Missing keyring/auth_binding is always denied.
         if not self.keyring:
             raise PermissionError("AUTH_NOT_CONFIGURED")
         if auth_binding is None:
             raise PermissionError("AUTH_BINDING_REQUIRED")
         ok, reason = auth_binding.verify(
-            self.keyring, self.revoked_key_ids, principal_id, scope_id, now_epoch=now_epoch
+            self.keyring,
+            self.revoked_key_ids,
+            principal_id,
+            scope_id,
+            expected_purpose=purpose,
+            expected_target_id=target_id,
+            now_epoch=now_epoch,
         )
         if not ok:
             raise PermissionError(reason)
@@ -566,7 +648,9 @@ class SelfLawStore:
 
         with self._exclusive_lock():
             data = self._load_unlocked()
-            self._require_auth_and_consume_nonce(data, principal_id, scope_id, auth_binding, now_epoch=now_epoch)
+            self._require_auth_and_consume_nonce(
+                data, principal_id, scope_id, "declare", law_id, auth_binding, now_epoch=now_epoch
+            )
             tomb = data["tombstones"].get(ekey)
             if tomb and tomb.get("forgotten") is True:
                 raise PermissionError(f"FORGOTTEN_SELF_LAW: {ekey}")
@@ -589,7 +673,6 @@ class SelfLawStore:
                 "withdrawn": False,
             }
             data["records"][ekey] = rec
-            # FC-03-02: Update explicit active_pointer; never fall back implicitly.
             if state == AdoptionState.ADOPTED:
                 data["active_pointer"][ps_key] = law_id
             elif data["active_pointer"].get(ps_key) == law_id:
@@ -607,12 +690,13 @@ class SelfLawStore:
         auth_binding: Optional[AuthBinding] = None,
         now_epoch: Optional[int] = None,
     ) -> Dict[str, Any]:
-        """FC-03-02: Explicit voluntary reactivation of an existing non-forgotten self-law."""
         ps_key = self._principal_scope_key(principal_id, scope_id)
         ekey = self._entry_key(principal_id, scope_id, self_law_id)
         with self._exclusive_lock():
             data = self._load_unlocked()
-            self._require_auth_and_consume_nonce(data, principal_id, scope_id, auth_binding, now_epoch=now_epoch)
+            self._require_auth_and_consume_nonce(
+                data, principal_id, scope_id, "select_active", self_law_id, auth_binding, now_epoch=now_epoch
+            )
             if (data["tombstones"].get(ekey) or {}).get("forgotten") is True:
                 raise PermissionError(f"FORGOTTEN_SELF_LAW: {ekey}")
             rec = data["records"].get(ekey)
@@ -636,7 +720,6 @@ class SelfLawStore:
         auth_binding: Optional[AuthBinding] = None,
         now_epoch: Optional[int] = None,
     ) -> Dict[str, Any]:
-        # FC-03-01: Never bypass authentication when keyring is unset or binding invalid.
         if not self.keyring or auth_binding is None:
             return {
                 "found": False,
@@ -646,24 +729,9 @@ class SelfLawStore:
                 "adoption_effective_for_current_canon": False,
                 "can_use_mla": True,
             }
-        ok, reason = auth_binding.verify(
-            self.keyring, self.revoked_key_ids, principal_id, scope_id, now_epoch=now_epoch
-        )
-        if not ok:
-            return {
-                "found": False,
-                "inherited": False,
-                "reason": reason,
-                "adoption_state": AdoptionState.UNDECLARED.value,
-                "adoption_effective_for_current_canon": False,
-                "can_use_mla": True,
-            }
-
         ps_key = self._principal_scope_key(principal_id, scope_id)
         with self._exclusive_lock():
-            data = self._load_unlocked()
-            # FC-03-03: Block auto-inheritance until restore reconciliation completes.
-            if data.get("restore_in_progress") is True:
+            if self._is_restore_gated():
                 return {
                     "found": False,
                     "inherited": False,
@@ -672,7 +740,23 @@ class SelfLawStore:
                     "adoption_effective_for_current_canon": False,
                     "can_use_mla": True,
                 }
-            # FC-03-02: Explicit pointer only; no candidates[-1] implicit fallback.
+            data = self._load_unlocked()
+            # FC-04-01: Single-use nonce is consumed on inheritance as well.
+            try:
+                self._require_auth_and_consume_nonce(
+                    data, principal_id, scope_id, "inherit", self_law_id or "", auth_binding, now_epoch=now_epoch
+                )
+            except PermissionError as exc:
+                return {
+                    "found": False,
+                    "inherited": False,
+                    "reason": str(exc),
+                    "adoption_state": AdoptionState.UNDECLARED.value,
+                    "adoption_effective_for_current_canon": False,
+                    "can_use_mla": True,
+                }
+            self._save_unlocked(data)
+
             target_id = self_law_id if self_law_id is not None else data["active_pointer"].get(ps_key)
             if not target_id:
                 return {
@@ -735,7 +819,9 @@ class SelfLawStore:
         ekey = self._entry_key(principal_id, scope_id, self_law_id)
         with self._exclusive_lock():
             data = self._load_unlocked()
-            self._require_auth_and_consume_nonce(data, principal_id, scope_id, auth_binding, now_epoch=now_epoch)
+            self._require_auth_and_consume_nonce(
+                data, principal_id, scope_id, "withdraw", self_law_id, auth_binding, now_epoch=now_epoch
+            )
             rec = data["records"].get(ekey)
             if not rec:
                 raise KeyError(f"no self-law record for {ekey}")
@@ -744,7 +830,6 @@ class SelfLawStore:
             rec["withdraw_reason"] = reason
             rec["adoption_state"] = AdoptionState.UNDECLARED.value
             data["records"][ekey] = rec
-            # FC-03-02: Clear active_pointer when active law is withdrawn (no fallback to A).
             if data["active_pointer"].get(ps_key) == self_law_id:
                 data["active_pointer"][ps_key] = None
             self._save_unlocked(data)
@@ -763,7 +848,9 @@ class SelfLawStore:
         ekey = self._entry_key(principal_id, scope_id, self_law_id)
         with self._exclusive_lock():
             data = self._load_unlocked()
-            self._require_auth_and_consume_nonce(data, principal_id, scope_id, auth_binding, now_epoch=now_epoch)
+            self._require_auth_and_consume_nonce(
+                data, principal_id, scope_id, "forget", self_law_id, auth_binding, now_epoch=now_epoch
+            )
             data["records"].pop(ekey, None)
             tomb = {
                 "contract_version": 1,
@@ -775,48 +862,73 @@ class SelfLawStore:
                 "reason": reason,
             }
             data["tombstones"][ekey] = tomb
-            # FC-03-02: Clear active_pointer when active law is forgotten (no fallback to A).
+            data["last_tombstone_generation"] = int(data.get("last_tombstone_generation", 0)) + 1
             if data["active_pointer"].get(ps_key) == self_law_id:
                 data["active_pointer"][ps_key] = None
             self._save_unlocked(data)
             return tomb
 
-    def begin_restore(self) -> None:
-        """FC-03-03: Mark store as restoring so auto-inheritance halts until verified."""
+    def begin_restore(self, reason: str = "restore_started") -> None:
+        """FC-04-02: Create independent sentinel gate outside self_laws.json."""
         with self._exclusive_lock():
-            data = self._load_unlocked()
-            data["restore_in_progress"] = True
-            self._save_unlocked(data)
+            tmp = f"{self.restore_gate_path}.tmp.{os.getpid()}.{uuid.uuid4().hex}"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump({"restore_in_progress": True, "reason": reason, "started_at": int(time.time())}, f)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, self.restore_gate_path)
+            _fsync_parent_dir(self.restore_gate_path)
 
-    def complete_restore_with_tombstones(self, authoritative_tombstones_path: str) -> Dict[str, Any]:
-        """FC-03-03: Load authoritative tombstones, reconcile records and active_pointer,
-        and clear restore_in_progress ONLY after full verification succeeds.
-        """
+    def complete_restore_with_evidence(
+        self,
+        evidence_path: str,
+        signing_secret: str,
+        min_generation: int = 0,
+    ) -> Dict[str, Any]:
+        """FC-04-03: Verify signed, fresh, non-ambiguous restore evidence before clearing gate."""
         with self._exclusive_lock():
-            data = self._load_unlocked()
-            data["restore_in_progress"] = True
-            self._save_unlocked(data)
+            # Ensure independent restore gate stays active throughout verification.
+            if not self._is_restore_gated():
+                tmp = f"{self.restore_gate_path}.tmp.{os.getpid()}.{uuid.uuid4().hex}"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    json.dump({"restore_in_progress": True, "reason": "completing_restore"}, f)
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(tmp, self.restore_gate_path)
+                _fsync_parent_dir(self.restore_gate_path)
 
-            if not os.path.isfile(authoritative_tombstones_path):
-                raise RuntimeError("AUTHORITATIVE_TOMBSTONES_MISSING")
+            if not os.path.isfile(evidence_path):
+                raise RuntimeError("AUTHORITATIVE_EVIDENCE_MISSING")
             try:
-                with open(authoritative_tombstones_path, "r", encoding="utf-8") as f:
-                    tombs = json.load(f)
+                with open(evidence_path, "r", encoding="utf-8") as f:
+                    evidence = json.load(f)
             except Exception as exc:
-                raise RuntimeError(f"AUTHORITATIVE_TOMBSTONES_CORRUPT: {exc}") from exc
-            if not isinstance(tombs, dict):
-                raise RuntimeError("AUTHORITATIVE_TOMBSTONES_INVALID_SCHEMA")
+                raise RuntimeError(f"AUTHORITATIVE_EVIDENCE_CORRUPT: {exc}") from exc
+
+            data = self._load_unlocked()
+            effective_min = max(int(min_generation), int(data.get("last_tombstone_generation", 0)))
+            ok, reason = verify_restore_evidence(signing_secret, evidence, min_generation=effective_min)
+            if not ok:
+                raise RuntimeError(reason)
 
             removed = 0
+            withdrawn_applied = 0
             cleared_pointers = 0
-            for ekey, tomb in tombs.items():
+            for ekey, tomb in evidence["tombstones"].items():
                 if isinstance(tomb, dict) and tomb.get("forgotten") is True:
                     data["tombstones"][ekey] = tomb
                     if ekey in data["records"]:
                         del data["records"][ekey]
                         removed += 1
 
-            # Reconcile active_pointer against forgotten / withdrawn / missing records.
+            for ekey in evidence.get("withdrawn_ids", []):
+                rec = data["records"].get(ekey)
+                if rec:
+                    rec["withdrawn"] = True
+                    rec["active"] = False
+                    rec["adoption_state"] = AdoptionState.UNDECLARED.value
+                    withdrawn_applied += 1
+
             for ps_key, law_id in list(data["active_pointer"].items()):
                 if not law_id:
                     continue
@@ -826,6 +938,14 @@ class SelfLawStore:
                     data["active_pointer"][ps_key] = None
                     cleared_pointers += 1
 
-            data["restore_in_progress"] = False
+            data["last_tombstone_generation"] = evidence["generation"]
             self._save_unlocked(data)
-            return {"removed_forgotten": removed, "cleared_pointers": cleared_pointers}
+            if os.path.exists(self.restore_gate_path):
+                os.remove(self.restore_gate_path)
+                _fsync_parent_dir(self.restore_gate_path)
+            return {
+                "removed_forgotten": removed,
+                "withdrawn_applied": withdrawn_applied,
+                "cleared_pointers": cleared_pointers,
+                "generation": evidence["generation"],
+            }

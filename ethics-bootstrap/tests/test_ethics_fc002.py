@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""FC-002 acceptance tests: FC-02-01..05, concurrency, fail-closed, auth binding, restore reconcile."""
+"""FC-002 acceptance tests updated for FC-004 purpose-bound AuthBinding & relative paths."""
 import json
 import os
 import shutil
@@ -7,9 +7,10 @@ import sys
 import tempfile
 import threading
 import unittest
+from pathlib import Path
 
-BASE_DIR = "/mnt/thpdoc/Develop/COSM-BRG-ECO/ethics-bootstrap"
-sys.path.insert(0, BASE_DIR)
+BASE_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BASE_DIR))
 
 import ethics_bootstrap as eb
 
@@ -52,14 +53,13 @@ class TestEthicsFC002(unittest.TestCase):
             {"resolution": "RAW", "start": 0, "end": 5, "bytes": list(b"hello"), "receipt": {"sha": "0" * 64, "source_generation": gen, "byte_len": 5}},
             {"resolution": "RAW", "start": 0, "end": 5, "bytes": list(b"hello"), "receipt": {"sha": sha, "source_generation": "wrong", "byte_len": 5}},
             {"resolution": "RAW", "start": 0, "end": 5, "bytes": list(b"hello"), "receipt": {"sha": sha, "source_generation": gen, "byte_len": 99}},
-            {"resolution": "RAW", "start": 0, "end": 5, "bytes": list(b"hello")},  # missing receipt
+            {"resolution": "RAW", "start": 0, "end": 5, "bytes": list(b"hello")},
         ]
         for idx, rd in enumerate(bad_cases):
             s = eb.bootstrap_fetch_and_verify(FakeClient(rd, good_ver), self.manifest, "pj-a")
             self.assertEqual(s.read_state, eb.ReadState.VERIFY_FAILED, f"case {idx} should fail")
             self.assertFalse(s.verified)
 
-        # verify.actual_generation mismatch
         good_rd = {"resolution": "RAW", "start": 0, "end": 5, "bytes": list(b"hello"), "receipt": {"sha": sha, "source_generation": gen, "byte_len": 5}}
         s2 = eb.bootstrap_fetch_and_verify(FakeClient(good_rd, {"verified": True, "actual_generation": "other"}), self.manifest, "pj-a")
         self.assertEqual(s2.read_state, eb.ReadState.VERIFY_FAILED)
@@ -89,7 +89,7 @@ class TestEthicsFC002(unittest.TestCase):
 
         def worker(i):
             try:
-                b = eb.AuthBinding.issue(secret, "bearer-c", f"ai-{i}", "pj-a", key_id="k1")
+                b = eb.AuthBinding.issue(secret, "bearer-c", f"ai-{i}", "pj-a", purpose="declare", target_id=f"law.{i}", key_id="k1")
                 store.record_declaration(
                     f"ai-{i}", "pj-a", eb.AdoptionState.ADOPTED,
                     "c", "2.0.0", self.manifest["sha256"], f"law-{i}", self_law_id=f"law.{i}", auth_binding=b
@@ -109,7 +109,7 @@ class TestEthicsFC002(unittest.TestCase):
 
         with open(path, "w", encoding="utf-8") as f:
             f.write("{corrupt json")
-        b0 = eb.AuthBinding.issue(secret, "bearer-c", "ai-0", "pj-a", key_id="k1")
+        b0 = eb.AuthBinding.issue(secret, "bearer-c", "ai-0", "pj-a", purpose="inherit", target_id="", key_id="k1")
         with self.assertRaises(RuntimeError):
             store.get_inherited("ai-0", "pj-a", "2.0.0", self.manifest["sha256"], auth_binding=b0)
 
@@ -117,21 +117,21 @@ class TestEthicsFC002(unittest.TestCase):
         path = os.path.join(self.tmp, "self_laws.json")
         secret = "fc002-ref-key"
         store = eb.SelfLawStore(path, keyring={"k1": secret})
-        bind = lambda: eb.AuthBinding.issue(secret, "bearer-r", "ai-1", "pj-a", key_id="k1")
-        store.record_declaration("ai-1", "pj-a", eb.AdoptionState.ADOPTED, "c", "2.0.0", self.manifest["sha256"], "old", self_law_id="law.v1", auth_binding=bind())
-        tomb = store.forget("ai-1", "pj-a", "law.v1", "forgotten old law", auth_binding=bind())
+        bind = lambda purpose, target: eb.AuthBinding.issue(secret, "bearer-r", "ai-1", "pj-a", purpose=purpose, target_id=target, key_id="k1")
+        store.record_declaration("ai-1", "pj-a", eb.AdoptionState.ADOPTED, "c", "2.0.0", self.manifest["sha256"], "old", self_law_id="law.v1", auth_binding=bind("declare", "law.v1"))
+        tomb = store.forget("ai-1", "pj-a", "law.v1", "forgotten old law", auth_binding=bind("forget", "law.v1"))
 
         with self.assertRaises(PermissionError):
-            store.record_declaration("ai-1", "pj-a", eb.AdoptionState.ADOPTED, "c", "2.0.0", self.manifest["sha256"], "revive", self_law_id="law.v1", auth_binding=bind())
+            store.record_declaration("ai-1", "pj-a", eb.AdoptionState.ADOPTED, "c", "2.0.0", self.manifest["sha256"], "revive", self_law_id="law.v1", auth_binding=bind("declare", "law.v1"))
 
-        new_rec = store.record_declaration("ai-1", "pj-a", eb.AdoptionState.ADOPTED, "c", "2.0.0", self.manifest["sha256"], "new voluntary law", self_law_id="law.v2", auth_binding=bind())
+        new_rec = store.record_declaration("ai-1", "pj-a", eb.AdoptionState.ADOPTED, "c", "2.0.0", self.manifest["sha256"], "new voluntary law", self_law_id="law.v2", auth_binding=bind("declare", "law.v2"))
         self.assertEqual(new_rec["self_law_id"], "law.v2")
-        inh = store.get_inherited("ai-1", "pj-a", "2.0.0", self.manifest["sha256"], self_law_id="law.v2", auth_binding=bind())
+        inh = store.get_inherited("ai-1", "pj-a", "2.0.0", self.manifest["sha256"], self_law_id="law.v2", auth_binding=bind("inherit", "law.v2"))
         self.assertTrue(inh["found"])
 
         backup_like = {
-            "schema_version": 3,
-            "restore_in_progress": False,
+            "schema_version": 4,
+            "last_tombstone_generation": 0,
             "active_pointer": {"ai-1::pj-a": "law.v1"},
             "used_nonces": {},
             "records": {
@@ -141,39 +141,37 @@ class TestEthicsFC002(unittest.TestCase):
         }
         with open(path, "w", encoding="utf-8") as f:
             json.dump(backup_like, f)
-        tomb_path = os.path.join(self.tmp, "tombs.json")
-        with open(tomb_path, "w", encoding="utf-8") as f:
-            json.dump({"ai-1::pj-a::law.v1": tomb}, f)
-        res = store.complete_restore_with_tombstones(tomb_path)
+        ev = eb.sign_restore_evidence(secret, generation=2, tombstones={"ai-1::pj-a::law.v1": tomb})
+        ev_path = os.path.join(self.tmp, "evidence.json")
+        with open(ev_path, "w", encoding="utf-8") as f:
+            json.dump(ev, f)
+        res = store.complete_restore_with_evidence(ev_path, secret, min_generation=1)
         self.assertEqual(res["removed_forgotten"], 1)
-        after = store.get_inherited("ai-1", "pj-a", "2.0.0", self.manifest["sha256"], self_law_id="law.v1", auth_binding=bind())
+        after = store.get_inherited("ai-1", "pj-a", "2.0.0", self.manifest["sha256"], self_law_id="law.v1", auth_binding=bind("inherit", "law.v1"))
         self.assertTrue(after["forgotten"])
 
     def test_FC_02_05_auth_binding_and_separate_usage_audit(self):
         secret = "session-binding-secret"
         path = os.path.join(self.tmp, "self_laws.json")
-        store = eb.SelfLawStore(path, auth_secret=secret)
+        store = eb.SelfLawStore(path, keyring={"k1": secret})
 
-        # Missing auth binding must reject mutation and block auto-inheritance
         with self.assertRaises(PermissionError):
             store.record_declaration("ai-1", "pj-a", eb.AdoptionState.ADOPTED, "c", "2.0.0", self.manifest["sha256"], "x", self_law_id="law.1")
 
-        b_ai1 = eb.AuthBinding.issue(secret, "bearer-user-x", "ai-1", "pj-a")
-        b_other = eb.AuthBinding.issue(secret, "bearer-user-x", "ai-2", "pj-a")
+        b_ai1 = eb.AuthBinding.issue(secret, "bearer-user-x", "ai-1", "pj-a", purpose="declare", target_id="law.1", key_id="k1")
+        b_other_w = eb.AuthBinding.issue(secret, "bearer-user-x", "ai-2", "pj-a", purpose="withdraw", target_id="law.1", key_id="k1")
+        b_other_f = eb.AuthBinding.issue(secret, "bearer-user-x", "ai-2", "pj-a", purpose="forget", target_id="law.1", key_id="k1")
         store.record_declaration("ai-1", "pj-a", eb.AdoptionState.ADOPTED, "c", "2.0.0", self.manifest["sha256"], "x", self_law_id="law.1", auth_binding=b_ai1)
 
-        # Another principal sharing the same bearer_subject CANNOT withdraw/forget ai-1's law
         with self.assertRaises(PermissionError):
-            store.withdraw("ai-1", "pj-a", "law.1", auth_binding=b_other)
+            store.withdraw("ai-1", "pj-a", "law.1", auth_binding=b_other_w)
         with self.assertRaises(PermissionError):
-            store.forget("ai-1", "pj-a", "law.1", auth_binding=b_other)
+            store.forget("ai-1", "pj-a", "law.1", auth_binding=b_other_f)
 
-        # Unauthenticated inheritance refused
         unauth = store.get_inherited("ai-1", "pj-a", "2.0.0", self.manifest["sha256"], self_law_id="law.1", auth_binding=None)
         self.assertFalse(unauth["found"])
         self.assertEqual(unauth["reason"], "UNAUTHENTICATED_PRINCIPAL")
 
-        # Separate usage audit log never implies adoption
         store.log_usage_event("bearer-user-x", "pj-a", "mla_read")
         with open(store.audit_log_path, encoding="utf-8") as f:
             line = json.loads(f.readline())
