@@ -6,6 +6,7 @@
 //! receives only Vulkan. Xwin is not finalized: the sink is replaceable.
 
 pub mod xwin;
+pub mod hosts;
 
 use std::collections::HashMap;
 
