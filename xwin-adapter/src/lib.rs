@@ -8,12 +8,16 @@
 use std::collections::HashMap;
 
 /// Drawing source on the Windows side. New APIs are added here, not in sinks.
+///
+/// Vulkan is NOT a drawing source: it is a GPU rendering backend that Xwin
+/// already incorporates. The adapter must not treat Vulkan as a drawing
+/// API; Vulkan commands belong to the Xwin side. Only GDI / DirectX /
+/// OpenGL are drawing systems here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum DrawingSource {
     Gdi,
     DirectX,
     OpenGl,
-    Vulkan,
 }
 
 /// Normalized draw command. Backends translate native calls into this form.
@@ -116,10 +120,10 @@ mod tests {
     fn order_is_preserved_across_sources() {
         let mut a: Adapter<MemorySink> = Adapter::new(MemorySink::default());
         a.submit(DrawingSource::OpenGl, "draw", vec![]).unwrap();
-        a.submit(DrawingSource::Vulkan, "draw", vec![]).unwrap();
+        a.submit(DrawingSource::DirectX, "draw", vec![]).unwrap();
         a.flush().unwrap();
         let counts = a.per_source_counts();
         assert_eq!(counts[&DrawingSource::OpenGl], 1);
-        assert_eq!(counts[&DrawingSource::Vulkan], 1);
+        assert_eq!(counts[&DrawingSource::DirectX], 1);
     }
 }

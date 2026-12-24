@@ -1,7 +1,10 @@
 # Xwin Adapter (skeleton)
 
-Windows の描画系（GDI / DirectX / OpenGL / Vulkan）を統一インターフェースで
+Windows の描画系（GDI / DirectX / OpenGL）を統一インターフェースで
 受け取り、受け口（Sink）に順序を保ったまま渡すアダプタの骨格。
+
+Vulkan は描画系ではなく GPU レンダリング基盤であり、Xwin が取り込む側である。
+アダプタは Vulkan を描画系として扱わない。
 
 ## 設計原則
 
@@ -14,7 +17,7 @@ Windows の描画系（GDI / DirectX / OpenGL / Vulkan）を統一インター�
 
 ## 状態
 
-- 骨格のみ。Windows 実機での GDI/DirectX/OpenGL/Vulkan フック、
+- 骨格のみ。Windows 実機での GDI/DirectX/OpenGL フック、
   および Xwin プロトコル実装は未着手。
 - 受け口（DISPLAY / サーバ）は未決定。
 
