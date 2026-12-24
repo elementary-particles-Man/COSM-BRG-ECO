@@ -7,6 +7,10 @@ pub enum LookFeel {
     Kde,
 }
 
+impl Default for LookFeel {
+    fn default() -> Self { LookFeel::Windows }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Theme {
     pub name: String,
