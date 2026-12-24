@@ -1,0 +1,12 @@
+[package]
+name = "xwin-adapter"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "xwin_adapter"
+path = "src/lib.rs"
+
+[dependencies]
+
+[workspace]
