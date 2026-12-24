@@ -27,3 +27,11 @@ Vulkan のみを渡す。
 ```sh
 cargo test --manifest-path xwin-adapter/Cargo.toml
 ```
+
+## Xwin 側の修正（方針）
+
+- `src/xwin.rs`: Xwin DDX への Vulkan プレゼンテーションエンジン契約。
+- GDI シャドウエンジン（`winshadgdi.c`）の `BitBlt` 経路を
+  `XwinAdapter::draw` → Vulkan 命令 → `VulkanPresentEngine::present` に置換する。
+- C 側 `hw/xwin/` のパッチは別リポジトリ（X.Org / VcXsrv）で行う必要があり、
+  本リポジトリでは Rust 側の境界契約とテストのみを実装した。

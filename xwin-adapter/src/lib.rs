@@ -5,6 +5,8 @@
 //! `VulkanCommand`, and the sink (Xwin, which already incorporates Vulkan)
 //! receives only Vulkan. Xwin is not finalized: the sink is replaceable.
 
+pub mod xwin;
+
 use std::collections::HashMap;
 
 /// Native Windows drawing API being unified. Vulkan is the target, not a source.
