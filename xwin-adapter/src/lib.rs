@@ -12,6 +12,9 @@ use std::collections::HashMap;
 pub enum NativeDrawingApi {
     Gdi,
     DirectX,
+    Direct2D,
+    DirectWrite,
+    GdiPlus,
     OpenGl,
 }
 
@@ -71,6 +74,13 @@ pub fn to_vulkan_command(api: NativeDrawingApi, native_op: &str) -> &'static str
         (NativeDrawingApi::OpenGl, "glDrawArrays") => "vkCmdDraw",
         (NativeDrawingApi::OpenGl, "glDrawElements") => "vkCmdDrawIndexed",
         (NativeDrawingApi::OpenGl, _) => "vkCmdDraw",
+        (NativeDrawingApi::Direct2D, "DrawImage") => "vkCmdCopyImage",
+        (NativeDrawingApi::Direct2D, "FillGeometry") => "vkCmdDraw",
+        (NativeDrawingApi::Direct2D, _) => "vkCmdDraw",
+        (NativeDrawingApi::DirectWrite, "DrawText") => "vkCmdDraw",
+        (NativeDrawingApi::DirectWrite, _) => "vkCmdDraw",
+        (NativeDrawingApi::GdiPlus, "DrawImage") => "vkCmdCopyImage",
+        (NativeDrawingApi::GdiPlus, _) => "vkCmdDraw",
     }
 }
 
@@ -120,11 +130,20 @@ mod tests {
         a.submit(NativeDrawingApi::Gdi, "BitBlt", vec![]).unwrap();
         a.submit(NativeDrawingApi::DirectX, "Present", vec![]).unwrap();
         a.submit(NativeDrawingApi::OpenGl, "glDrawArrays", vec![]).unwrap();
+        a.submit(NativeDrawingApi::Direct2D, "DrawImage", vec![]).unwrap();
+        a.submit(NativeDrawingApi::DirectWrite, "DrawText", vec![]).unwrap();
+        a.submit(NativeDrawingApi::GdiPlus, "DrawImage", vec![]).unwrap();
         a.flush().unwrap();
         let counts = a.per_api_counts();
         assert_eq!(counts[&NativeDrawingApi::Gdi], 1);
         assert_eq!(counts[&NativeDrawingApi::DirectX], 1);
         assert_eq!(counts[&NativeDrawingApi::OpenGl], 1);
+        assert_eq!(counts[&NativeDrawingApi::Direct2D], 1);
+        assert_eq!(counts[&NativeDrawingApi::DirectWrite], 1);
+        assert_eq!(counts[&NativeDrawingApi::GdiPlus], 1);
+        assert_eq!(to_vulkan_command(NativeDrawingApi::Direct2D, "DrawImage"), "vkCmdCopyImage");
+        assert_eq!(to_vulkan_command(NativeDrawingApi::DirectWrite, "DrawText"), "vkCmdDraw");
+        assert_eq!(to_vulkan_command(NativeDrawingApi::GdiPlus, "DrawImage"), "vkCmdCopyImage");
         assert_eq!(to_vulkan_command(NativeDrawingApi::Gdi, "BitBlt"), "vkCmdBlitImage");
         assert_eq!(to_vulkan_command(NativeDrawingApi::DirectX, "Present"), "vkQueuePresentKHR");
         assert_eq!(to_vulkan_command(NativeDrawingApi::OpenGl, "glDrawArrays"), "vkCmdDraw");
