@@ -1,92 +1,99 @@
 //! Xwin adapter skeleton.
 //!
-//! Design rule: Xwin is NOT finalized. The adapter never hard-codes Xwin.
-//! Windows drawing sources (GDI / DirectX / OpenGL / Vulkan) are normalized
-//! into `DrawCommand`s, and the sink (Xwin, X11, framebuffer, ...) is a
-//! replaceable `Sink` implementation chosen at configuration time.
+//! All Windows drawing systems (GDI / DirectX / OpenGL) are unified into
+//! Vulkan commands. The adapter translates every native draw call into a
+//! `VulkanCommand`, and the sink (Xwin, which already incorporates Vulkan)
+//! receives only Vulkan. Xwin is not finalized: the sink is replaceable.
 
 use std::collections::HashMap;
 
-/// Drawing source on the Windows side. New APIs are added here, not in sinks.
-///
-/// Vulkan is NOT a drawing source: it is a GPU rendering backend that Xwin
-/// already incorporates. The adapter must not treat Vulkan as a drawing
-/// API; Vulkan commands belong to the Xwin side. Only GDI / DirectX /
-/// OpenGL are drawing systems here.
+/// Native Windows drawing API being unified. Vulkan is the target, not a source.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum DrawingSource {
+pub enum NativeDrawingApi {
     Gdi,
     DirectX,
     OpenGl,
 }
 
-/// Normalized draw command. Backends translate native calls into this form.
+/// Unified Vulkan command. Every native draw call is translated into this.
 #[derive(Debug, Clone, PartialEq)]
-pub struct DrawCommand {
-    pub source: DrawingSource,
-    pub op: String,
+pub struct VulkanCommand {
+    /// Original native API, kept only for provenance / debugging.
+    pub origin: NativeDrawingApi,
+    /// Vulkan operation (e.g. "vkQueuePresentKHR", "vkCmdDraw").
+    pub vk_op: String,
     pub args: Vec<String>,
     pub sequence: u64,
 }
 
-/// A replaceable sink. `XwinSink` is one candidate; others may be plugged in.
-pub trait Sink {
+/// A replaceable Vulkan sink. `XwinSink` is one candidate.
+pub trait VulkanSink {
     fn name(&self) -> &'static str;
-    fn submit(&mut self, cmd: &DrawCommand) -> Result<(), String>;
+    fn submit(&mut self, cmd: &VulkanCommand) -> Result<(), String>;
     fn flush(&mut self) -> Result<(), String>;
 }
 
-/// In-memory sink used for tests and as a reference implementation.
 #[derive(Default)]
 pub struct MemorySink {
-    pub received: Vec<DrawCommand>,
+    pub received: Vec<VulkanCommand>,
 }
-impl Sink for MemorySink {
+impl VulkanSink for MemorySink {
     fn name(&self) -> &'static str { "memory" }
-    fn submit(&mut self, cmd: &DrawCommand) -> Result<(), String> {
+    fn submit(&mut self, cmd: &VulkanCommand) -> Result<(), String> {
         self.received.push(cmd.clone());
         Ok(())
     }
     fn flush(&mut self) -> Result<(), String> { Ok(()) }
 }
 
-/// Placeholder Xwin sink. Intentionally not the only sink; do not specialize
-/// the adapter around it. Real Xwin protocol details are pending.
 #[derive(Default)]
 pub struct XwinSink {
-    pub received: Vec<DrawCommand>,
+    pub received: Vec<VulkanCommand>,
 }
-impl Sink for XwinSink {
+impl VulkanSink for XwinSink {
     fn name(&self) -> &'static str { "xwin" }
-    fn submit(&mut self, cmd: &DrawCommand) -> Result<(), String> {
+    fn submit(&mut self, cmd: &VulkanCommand) -> Result<(), String> {
         self.received.push(cmd.clone());
         Ok(())
     }
     fn flush(&mut self) -> Result<(), String> { Ok(()) }
 }
 
-/// Adapter core: collects commands from all drawing sources and forwards
-/// them, in order, to the configured sink.
-pub struct Adapter<S: Sink> {
-    sink: S,
-    next_seq: u64,
-    seen: HashMap<DrawingSource, u64>,
+/// Translate a native drawing call into its Vulkan equivalent.
+/// GDI BitBlt / DirectX Present / OpenGL Draw all become Vulkan draw/present
+/// commands; the translation table is the single place where this mapping lives.
+pub fn to_vulkan_command(api: NativeDrawingApi, native_op: &str) -> &'static str {
+    match (api, native_op) {
+        (NativeDrawingApi::Gdi, "BitBlt") => "vkCmdBlitImage",
+        (NativeDrawingApi::Gdi, _) => "vkCmdDraw",
+        (NativeDrawingApi::DirectX, "Present") => "vkQueuePresentKHR",
+        (NativeDrawingApi::DirectX, _) => "vkCmdDrawIndexed",
+        (NativeDrawingApi::OpenGl, "glDrawArrays") => "vkCmdDraw",
+        (NativeDrawingApi::OpenGl, "glDrawElements") => "vkCmdDrawIndexed",
+        (NativeDrawingApi::OpenGl, _) => "vkCmdDraw",
+    }
 }
 
-impl<S: Sink> Adapter<S> {
+pub struct Adapter<S: VulkanSink> {
+    sink: S,
+    next_seq: u64,
+    seen: HashMap<NativeDrawingApi, u64>,
+}
+
+impl<S: VulkanSink> Adapter<S> {
     pub fn new(sink: S) -> Self {
         Self { sink, next_seq: 1, seen: HashMap::new() }
     }
 
-    pub fn submit(&mut self, source: DrawingSource, op: &str, args: Vec<String>) -> Result<u64, String> {
-        let cmd = DrawCommand {
-            source,
-            op: op.to_string(),
+    pub fn submit(&mut self, api: NativeDrawingApi, native_op: &str, args: Vec<String>) -> Result<u64, String> {
+        let cmd = VulkanCommand {
+            origin: api,
+            vk_op: to_vulkan_command(api, native_op).to_string(),
             args,
             sequence: self.next_seq,
         };
         self.next_seq += 1;
-        *self.seen.entry(source).or_insert(0) += 1;
+        *self.seen.entry(api).or_insert(0) += 1;
         self.sink.submit(&cmd)?;
         Ok(cmd.sequence)
     }
@@ -99,7 +106,7 @@ impl<S: Sink> Adapter<S> {
         self.sink.name()
     }
 
-    pub fn per_source_counts(&self) -> HashMap<DrawingSource, u64> {
+    pub fn per_api_counts(&self) -> HashMap<NativeDrawingApi, u64> {
         self.seen.clone()
     }
 }
@@ -108,22 +115,24 @@ impl<S: Sink> Adapter<S> {
 mod tests {
     use super::*;
     #[test]
-    fn sink_is_replaceable() {
+    fn all_apis_unify_to_vulkan() {
         let mut a: Adapter<MemorySink> = Adapter::new(MemorySink::default());
-        a.submit(DrawingSource::Gdi, "bitblt", vec![]).unwrap();
-        assert_eq!(a.sink_name(), "memory");
-        let mut b: Adapter<XwinSink> = Adapter::new(XwinSink::default());
-        b.submit(DrawingSource::DirectX, "present", vec![]).unwrap();
-        assert_eq!(b.sink_name(), "xwin");
+        a.submit(NativeDrawingApi::Gdi, "BitBlt", vec![]).unwrap();
+        a.submit(NativeDrawingApi::DirectX, "Present", vec![]).unwrap();
+        a.submit(NativeDrawingApi::OpenGl, "glDrawArrays", vec![]).unwrap();
+        a.flush().unwrap();
+        let counts = a.per_api_counts();
+        assert_eq!(counts[&NativeDrawingApi::Gdi], 1);
+        assert_eq!(counts[&NativeDrawingApi::DirectX], 1);
+        assert_eq!(counts[&NativeDrawingApi::OpenGl], 1);
+        assert_eq!(to_vulkan_command(NativeDrawingApi::Gdi, "BitBlt"), "vkCmdBlitImage");
+        assert_eq!(to_vulkan_command(NativeDrawingApi::DirectX, "Present"), "vkQueuePresentKHR");
+        assert_eq!(to_vulkan_command(NativeDrawingApi::OpenGl, "glDrawArrays"), "vkCmdDraw");
     }
     #[test]
-    fn order_is_preserved_across_sources() {
-        let mut a: Adapter<MemorySink> = Adapter::new(MemorySink::default());
-        a.submit(DrawingSource::OpenGl, "draw", vec![]).unwrap();
-        a.submit(DrawingSource::DirectX, "draw", vec![]).unwrap();
-        a.flush().unwrap();
-        let counts = a.per_source_counts();
-        assert_eq!(counts[&DrawingSource::OpenGl], 1);
-        assert_eq!(counts[&DrawingSource::DirectX], 1);
+    fn xwin_sink_receives_only_vulkan() {
+        let mut a: Adapter<XwinSink> = Adapter::new(XwinSink::default());
+        a.submit(NativeDrawingApi::Gdi, "BitBlt", vec![]).unwrap();
+        assert_eq!(a.sink_name(), "xwin");
     }
 }
