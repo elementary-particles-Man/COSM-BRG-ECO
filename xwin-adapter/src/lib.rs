@@ -7,6 +7,7 @@
 
 pub mod xwin;
 pub mod hosts;
+pub mod theme;
 
 use std::collections::HashMap;
 
