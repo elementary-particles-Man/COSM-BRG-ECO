@@ -49,6 +49,23 @@ impl VulkanSink for MemorySink {
     fn flush(&mut self) -> Result<(), String> { Ok(()) }
 }
 
+/// Counting sink for stress tests: discards payloads, keeps only counts,
+/// so 10^7+ iterations do not exhaust RAM.
+#[derive(Default)]
+pub struct CountSink {
+    pub count: u64,
+    pub last_sequence: u64,
+}
+impl VulkanSink for CountSink {
+    fn name(&self) -> &'static str { "count" }
+    fn submit(&mut self, cmd: &VulkanCommand) -> Result<(), String> {
+        self.count += 1;
+        self.last_sequence = cmd.sequence;
+        Ok(())
+    }
+    fn flush(&mut self) -> Result<(), String> { Ok(()) }
+}
+
 #[derive(Default)]
 pub struct XwinSink {
     pub received: Vec<VulkanCommand>,
