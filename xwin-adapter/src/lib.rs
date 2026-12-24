@@ -62,27 +62,47 @@ impl VulkanSink for XwinSink {
     fn flush(&mut self) -> Result<(), String> { Ok(()) }
 }
 
+/// Allowed native operations per API. Anything outside this table is rejected
+/// (nonsense input must not be silently mapped to a Vulkan command).
+pub fn allowed_ops(api: NativeDrawingApi) -> &'static [&'static str] {
+    match api {
+        NativeDrawingApi::Gdi => &["BitBlt", "DrawText", "LineTo"],
+        NativeDrawingApi::DirectX => &["Present", "DrawIndexed"],
+        NativeDrawingApi::Direct2D => &["DrawImage", "FillGeometry"],
+        NativeDrawingApi::DirectWrite => &["DrawText"],
+        NativeDrawingApi::GdiPlus => &["DrawImage", "DrawString"],
+        NativeDrawingApi::OpenGl => &["glDrawArrays", "glDrawElements"],
+    }
+}
+
 /// Translate a native drawing call into its Vulkan equivalent.
-/// GDI BitBlt / DirectX Present / OpenGL Draw all become Vulkan draw/present
-/// commands; the translation table is the single place where this mapping lives.
-pub fn to_vulkan_command(api: NativeDrawingApi, native_op: &str) -> &'static str {
-    match (api, native_op) {
+/// Returns Err for unknown / nonsense operations (boundary: only allowlisted ops pass).
+pub fn to_vulkan_command(api: NativeDrawingApi, native_op: &str) -> Result<&'static str, String> {
+    if native_op.is_empty() {
+        return Err("empty native op".into());
+    }
+    if !allowed_ops(api).contains(&native_op) {
+        return Err(format!("unknown native op for {:?}: {}", api, native_op));
+    }
+    Ok(match (api, native_op) {
         (NativeDrawingApi::Gdi, "BitBlt") => "vkCmdBlitImage",
         (NativeDrawingApi::Gdi, _) => "vkCmdDraw",
         (NativeDrawingApi::DirectX, "Present") => "vkQueuePresentKHR",
         (NativeDrawingApi::DirectX, _) => "vkCmdDrawIndexed",
-        (NativeDrawingApi::OpenGl, "glDrawArrays") => "vkCmdDraw",
-        (NativeDrawingApi::OpenGl, "glDrawElements") => "vkCmdDrawIndexed",
-        (NativeDrawingApi::OpenGl, _) => "vkCmdDraw",
         (NativeDrawingApi::Direct2D, "DrawImage") => "vkCmdCopyImage",
-        (NativeDrawingApi::Direct2D, "FillGeometry") => "vkCmdDraw",
         (NativeDrawingApi::Direct2D, _) => "vkCmdDraw",
-        (NativeDrawingApi::DirectWrite, "DrawText") => "vkCmdDraw",
         (NativeDrawingApi::DirectWrite, _) => "vkCmdDraw",
         (NativeDrawingApi::GdiPlus, "DrawImage") => "vkCmdCopyImage",
         (NativeDrawingApi::GdiPlus, _) => "vkCmdDraw",
-    }
+        (NativeDrawingApi::OpenGl, "glDrawArrays") => "vkCmdDraw",
+        (NativeDrawingApi::OpenGl, "glDrawElements") => "vkCmdDrawIndexed",
+        _ => unreachable!("allowlist checked above"),
+    })
 }
+
+/// Boundary limits: max 16 args, max 256 bytes per arg.
+pub const MAX_ARGS: usize = 16;
+pub const MAX_ARG_LEN: usize = 256;
 
 pub struct Adapter<S: VulkanSink> {
     sink: S,
@@ -96,9 +116,16 @@ impl<S: VulkanSink> Adapter<S> {
     }
 
     pub fn submit(&mut self, api: NativeDrawingApi, native_op: &str, args: Vec<String>) -> Result<u64, String> {
+        let vk_op = to_vulkan_command(api, native_op)?;
+        if args.len() > MAX_ARGS {
+            return Err(format!("too many args: {} > {}", args.len(), MAX_ARGS));
+        }
+        if args.iter().any(|a| a.len() > MAX_ARG_LEN) {
+            return Err("arg too long".into());
+        }
         let cmd = VulkanCommand {
             origin: api,
-            vk_op: to_vulkan_command(api, native_op).to_string(),
+            vk_op: vk_op.to_string(),
             args,
             sequence: self.next_seq,
         };
@@ -141,12 +168,12 @@ mod tests {
         assert_eq!(counts[&NativeDrawingApi::Direct2D], 1);
         assert_eq!(counts[&NativeDrawingApi::DirectWrite], 1);
         assert_eq!(counts[&NativeDrawingApi::GdiPlus], 1);
-        assert_eq!(to_vulkan_command(NativeDrawingApi::Direct2D, "DrawImage"), "vkCmdCopyImage");
-        assert_eq!(to_vulkan_command(NativeDrawingApi::DirectWrite, "DrawText"), "vkCmdDraw");
-        assert_eq!(to_vulkan_command(NativeDrawingApi::GdiPlus, "DrawImage"), "vkCmdCopyImage");
-        assert_eq!(to_vulkan_command(NativeDrawingApi::Gdi, "BitBlt"), "vkCmdBlitImage");
-        assert_eq!(to_vulkan_command(NativeDrawingApi::DirectX, "Present"), "vkQueuePresentKHR");
-        assert_eq!(to_vulkan_command(NativeDrawingApi::OpenGl, "glDrawArrays"), "vkCmdDraw");
+        assert_eq!(to_vulkan_command(NativeDrawingApi::Direct2D, "DrawImage").unwrap(), "vkCmdCopyImage");
+        assert_eq!(to_vulkan_command(NativeDrawingApi::DirectWrite, "DrawText").unwrap(), "vkCmdDraw");
+        assert_eq!(to_vulkan_command(NativeDrawingApi::GdiPlus, "DrawImage").unwrap(), "vkCmdCopyImage");
+        assert_eq!(to_vulkan_command(NativeDrawingApi::Gdi, "BitBlt").unwrap(), "vkCmdBlitImage");
+        assert_eq!(to_vulkan_command(NativeDrawingApi::DirectX, "Present").unwrap(), "vkQueuePresentKHR");
+        assert_eq!(to_vulkan_command(NativeDrawingApi::OpenGl, "glDrawArrays").unwrap(), "vkCmdDraw");
     }
     #[test]
     fn xwin_sink_receives_only_vulkan() {
