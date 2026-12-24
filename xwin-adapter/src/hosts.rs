@@ -2,7 +2,7 @@
 //! X11, Wayland, and Windows native surfaces. New protocols are added here
 //! without changing the unified Vulkan translation layer.
 
-use crate::{VulkanCommand, XwinEngine};
+use crate::VulkanCommand;
 
 /// Supported host protocols. Adding a protocol is a new enum variant
 /// plus a new `HostBackend` implementation; the adapter core is untouched.
