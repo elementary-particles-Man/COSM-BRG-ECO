@@ -116,5 +116,12 @@
     "verified": true,
     "tests": "1011 passed (11 core + 1000 boundary)",
     "note": "MLA core unchanged; no new MCP tool; host-side TF-IDF only; ethics tests are mechanical boundary checks, not proof of inner understanding."
+  },
+  "large_ingest_001_close001": {
+    "memory_id": "large-ingest.001.close-001",
+    "sha256": "227d03756850a51800ea689836cfbb76f726fa8c5d16742a754d27dedaa407c5",
+    "verified": true,
+    "commit": "900fa83cb384a3239d7dece1b8c07957aa7417ab",
+    "tests": "cargo test --all-targets PASS; 4MiB boundary PASS; PDF full readback SHA match"
   }
 }
