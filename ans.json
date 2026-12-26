@@ -123,5 +123,36 @@
     "verified": true,
     "commit": "900fa83cb384a3239d7dece1b8c07957aa7417ab",
     "tests": "cargo test --all-targets PASS; 4MiB boundary PASS; PDF full readback SHA match"
+  },
+  "mla_lang_tmpfs_001_rev1": {
+    "status": "IMPLEMENTED_AND_VERIFIED_LOCAL",
+    "default_capacity_bytes": 67108864,
+    "default_mount_path": "/run/mla-lang-tmpfs",
+    "memlib2ai_branch": "work/mla-contract-003-port",
+    "memlib2ai_commit": "e56db9e7eff939757b89ad863ca6eb0be0aefe62",
+    "memlib2ai_remote_head_match": true,
+    "doc_path": "MemLib2AI/docs/MLA-LANG-TMPFS-001.md",
+    "doc_byte_len": 3606,
+    "doc_sha256": "a33e3844ba918c6607287d336cb6566f79227e59847385a1e94a4442206ff9e6",
+    "tests": {
+      "command": "cargo test --test lang_tmpfs_001_tests",
+      "result": "13 passed; 0 failed; 0 ignored",
+      "cargo_check_all_targets": "PASS (exit 0)",
+      "lang_tmpfs_warnings": 0,
+      "real_linux_tmpfs_verified": true
+    },
+    "contract": {
+      "module": "memlib2ai_core::lang_tmpfs",
+      "trait": "LangTmpfsContract: Send + Sync",
+      "relay_depends_on_confirmed_memory": false,
+      "deterministic_map": "BTreeMap",
+      "concurrency": "Mutex<LangTmpfsState>",
+      "unsafe_code": false
+    },
+    "production_restarted": false,
+    "live_mla_18130_registration": {
+      "status": "PENDING_AUTH_TOKEN",
+      "note": "http://127.0.0.1:18130/health returned ok, /mcp and /mla/register returned 401 without bearer token; no credential extraction attempted."
+    }
   }
 }
