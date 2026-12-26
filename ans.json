@@ -154,5 +154,36 @@
       "status": "PENDING_AUTH_TOKEN",
       "note": "http://127.0.0.1:18130/health returned ok, /mcp and /mla/register returned 401 without bearer token; no credential extraction attempted."
     }
+  },
+  "cosm_relay_rev2_code_audit_001": {
+    "status": "REMEDIATED_AND_VERIFIED_LOCAL",
+    "base_commit": "45cf4dbfc1dc581cb389c639043045677e7bead4",
+    "branch": "cosm-relay-next-001a",
+    "commit_sha": "effa36afb64fec51f8075dab36202d908bbe0879",
+    "origin_sha": "effa36afb64fec51f8075dab36202d908bbe0879",
+    "sha_match": true,
+    "design_change": false,
+    "fixes": [
+      "src/langp_delivery.rs: remove Record & frame bytes on clear_ack, checked_add overflow guard, pending_bytes()/recorded_count() accessors, 10,000-frame sustained test",
+      "src/rev2_mla.rs: replace MemoryMlaRegion with LangTmpfsPort + MlaTmpfsRegion delegating allocate/write/read/free to MLA LangTmpfsContract via optional mla-tmpfs-core feature",
+      "src/rev2_mla_http.rs: fix header/status EOF infinite loop, validate JSON-RPC 2.0 result vs error (JsonRpc(code))",
+      "src/rev2_clear.rs: forbid unconditional resubmit on Unknown; use ClearSink::query() for Unknown and submit() only for Failed",
+      "src/rev2_clear_http.rs: disable unapproved core-dbd in product default (fail-closed), abolish bare HTTP 200 confirm, add EOF-safe body read and parse_clear_commit_response",
+      "src/rev2_mcp.rs: lookup record by exact seq, explicit DeliveryState match, correlation_id, require non-empty evidence_id/receipt_id + clear_state=confirmed on clear_ack (ERR_CLEAR_EVIDENCE_REQUIRED = -32004)",
+      "src/ipc.rs: implement real non-Unix/Windows loopback TCP + endpoint descriptor file IPC (no ErrorKind::Unsupported)"
+    ],
+    "verification": {
+      "lib_tests": "32 passed; 0 failed; 0 ignored",
+      "rev2_e2e_tests": "langp_delivery_rev2 (1 passed) + rev2_langp_e2e (2 passed)",
+      "mla_tmpfs_core_feature_tests": "11 passed; 0 failed (includes real_mla_lang_tmpfs_integration on real Linux tmpfs)",
+      "full_regression": "64 passed; 0 failed; 0 ignored",
+      "windows_cross_check": "cargo check --target x86_64-pc-windows-gnu PASS (7.63s)",
+      "release_build": "cargo build --release PASS (14.94s)",
+      "sustained_delivery_max_rss_kb": 10896
+    },
+    "live_mla_18130_registration": {
+      "status": "PENDING_AUTH_TOKEN",
+      "note": "http://127.0.0.1:18130/mcp and /mla/register return 401 without bearer token; no credential extraction attempted."
+    }
   }
 }
