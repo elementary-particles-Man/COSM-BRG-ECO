@@ -185,5 +185,42 @@
       "status": "PENDING_AUTH_TOKEN",
       "note": "http://127.0.0.1:18130/mcp and /mla/register return 401 without bearer token; no credential extraction attempted."
     }
+  },
+  "mla_refine_media_integration_001": {
+    "status": "IMPLEMENTED_AND_VERIFIED_LOCAL",
+    "memlib2ai_branch": "work/mla-contract-003-port",
+    "memlib2ai_base_commit": "e56db9e7eff939757b89ad863ca6eb0be0aefe62",
+    "memlib2ai_commit": "e130d8ee3bc0fd0edcdf68349dc9c80b8679c089",
+    "memlib2ai_remote_head_match": true,
+    "report_path": "MemLib2AI/docs/MLA-REFINE-MEDIA-INTEGRATION-001_REPORT.md",
+    "report_byte_len": 5465,
+    "report_sha256": "63b0e09af0985774278b612429a8b2fc722773ab6c507980f8621a2fece10253",
+    "metrics_release": {
+      "input_md_bytes": 145849,
+      "pointerized_md_bytes": 3240,
+      "total_store_bytes": 165272,
+      "reg_ms": 4.1,
+      "comp_ms": 801.78,
+      "max_rss_kb": 176520,
+      "codecs": {
+        "GeneralImage_Avif": "1627 -> 469 (ratio 0.288)",
+        "Pdf_Passthrough_SizeGuard": "3077 -> 3077 (ratio 1.000)",
+        "Video_Av1": "12788 -> 4289 (ratio 0.335)",
+        "Audio_Opus": "88278 -> 15182 (ratio 0.172)"
+      }
+    },
+    "tests": {
+      "media_integration_001_tests": "3 passed; 0 failed",
+      "release_build": "PASS (8.20s)",
+      "pre_existing_known_failures": [
+        "cr2_05_real_http_mcp_server_e2e_with_scoped_auth (tool count 16 vs hardcoded 11)",
+        "cr4_07_real_http_tools_list_exposes_memory_id_and_scope_id (tool count 16 vs hardcoded 11)"
+      ]
+    },
+    "production_restarted": false,
+    "production_data_migrated": false,
+    "live_mla_18130_registration": {
+      "status": "PENDING_AUTH_TOKEN_FOR_ADMIN"
+    }
   }
 }
