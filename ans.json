@@ -222,5 +222,37 @@
     "live_mla_18130_registration": {
       "status": "PENDING_AUTH_TOKEN_FOR_ADMIN"
     }
+  },
+  "mla_refine_media_integration_001_fc001": {
+    "status": "IMPLEMENTED_AND_VERIFIED_LOCAL",
+    "memlib2ai_branch": "work/mla-contract-003-port",
+    "memlib2ai_base_commit": "e130d8ee3bc0fd0edcdf68349dc9c80b8679c089",
+    "memlib2ai_commit": "699587ef57132189983de6b443056e0766280058",
+    "memlib2ai_remote_head_match": true,
+    "report_path": "MemLib2AI/docs/MLA-REFINE-MEDIA-INTEGRATION-001-FC001_REPORT.md",
+    "report_byte_len": 4113,
+    "report_sha256": "455e3dc84825fda54d5ed6a60f175a6e8ef47e0115f74cec6cf64a9fb70615e2",
+    "resolved": [
+      "FC01",
+      "FC02",
+      "FC03",
+      "FC04",
+      "FC05"
+    ],
+    "storage_comparison": {
+      "old_total_store_bytes": 165272,
+      "new_total_store_bytes": 167273,
+      "delta_bytes": 2001,
+      "input_md_bytes": 145849,
+      "pointerized_md_bytes": 3240
+    },
+    "tests": {
+      "media_integration_001_tests": "4 passed; 0 failed",
+      "mla_refine_005_cr2_integration_tests": "8 passed; 0 failed",
+      "mla_refine_005_cr4_integration_tests": "5 passed; 0 failed",
+      "release_build": "PASS (7.93s)"
+    },
+    "production_restarted": false,
+    "production_data_migrated": false
   }
 }
