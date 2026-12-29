@@ -343,5 +343,64 @@
       "clippy": "PASS (0 errors)",
       "release_build": "PASS (8.95s)"
     }
+  },
+  "mla_semantic_index_004": {
+    "status": "IMPLEMENTED_AND_VERIFIED_LOCAL",
+    "memlib2ai_base_main": "c8140ad399a564951191c807f0f14760d41027a8",
+    "memlib2ai_commit": "4febe0638e70b72395f2436f9995e6f1158cb106",
+    "memlib2ai_remote_head_match": true,
+    "cosm_tagg_modified": false,
+    "cosm_relay_modified": false,
+    "production_restarted": false,
+    "production_data_migrated": false,
+    "report_path": "MemLib2AI/docs/MLA-SEMANTIC-INDEX-004_REPORT.md",
+    "report_byte_len": 4743,
+    "report_sha256": "2b8740d08ce7010dcc0fb168afb845b44378d08dd0060c05bb07b679541a58d4",
+    "p4_metadata_optimization": {
+      "old_pretty_json_bytes": 2708,
+      "compact_json_bytes": 2132,
+      "zstd_meta_bytes": 578,
+      "pointerized_md_bytes": 412,
+      "separated_pdf_bytes": 564,
+      "original_md_bytes": 1704
+    },
+    "p5_scale_bench": {
+      "n50": {
+        "real": 40,
+        "synth": 10,
+        "build_ms": 25.01,
+        "snap_bytes": 357386,
+        "warm_med_us": 16151,
+        "warm_p95_us": 16476,
+        "hot_med_us": 10,
+        "hot_p95_us": 14,
+        "ft_med_us": 1287,
+        "ft_p95_us": 1322
+      },
+      "n200": {
+        "real": 40,
+        "synth": 160,
+        "build_ms": 28.81,
+        "snap_bytes": 600209,
+        "warm_med_us": 27215,
+        "warm_p95_us": 27727,
+        "hot_med_us": 41,
+        "hot_p95_us": 48,
+        "ft_med_us": 1355,
+        "ft_p95_us": 1361
+      }
+    },
+    "tests": {
+      "semantic_index_004_tests": "4 passed; 0 failed",
+      "semantic_tagger_unit": "5 passed; 0 failed",
+      "semantic_index_003_tests": "1 passed; 0 failed",
+      "lang_tmpfs_001_tests": "13 passed; 0 failed",
+      "media_integration_001_tests": "4 passed; 0 failed",
+      "mla_resume_001_acceptance_tests": "2 passed; 0 failed",
+      "mla_refine_005_cr2_integration_tests": "8 passed; 0 failed",
+      "mla_refine_005_cr4_integration_tests": "5 passed; 0 failed",
+      "clippy": "PASS (0 errors)",
+      "release_build": "PASS (9.16s)"
+    }
   }
 }
