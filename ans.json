@@ -445,5 +445,50 @@
       "clippy": "PASS (0 errors)",
       "release_build": "PASS (9.48s)"
     }
+  },
+  "mla_semantic_index_006": {
+    "status": "PRODUCTION_RC_CANDIDATE_READY",
+    "memlib2ai_base_main": "76c3a433701aa918b802f51b1f8a3ab0f8ee46fd",
+    "memlib2ai_rc_commit": "f5d068ce90d15205b171b72cd22c55d9cd0b4cf0",
+    "memlib2ai_remote_head_match": true,
+    "cosm_tagg_modified": false,
+    "cosm_relay_modified": false,
+    "production_restarted": false,
+    "production_data_migrated": false,
+    "report_path": "MemLib2AI/docs/MLA-SEMANTIC-INDEX-006_REPORT.md",
+    "report_byte_len": 4811,
+    "report_sha256": "31db71c46011457bcd058f91c381cabcfb8901c2ef82b8394b49c21803889beb",
+    "measurements": {
+      "p0_hot_vs_warm": {
+        "rev_bytes": 73,
+        "warm_us": 6115,
+        "hot_us": 11
+      },
+      "p4_real_docs": {
+        "docs": 42,
+        "total_bytes": 201014,
+        "tags": 6,
+        "obs": 523,
+        "reindex_ms": 26.74,
+        "zst_warm_bytes": 9181,
+        "tmpfs_hits": 6,
+        "sem_report_hits": 3,
+        "sem_design_only_hits": 0
+      }
+    },
+    "tests": {
+      "semantic_index_006_tests": "3 passed; 0 failed",
+      "semantic_tagger_unit": "5 passed; 0 failed",
+      "semantic_index_005_tests": "5 passed; 0 failed",
+      "semantic_index_004_tests": "4 passed; 0 failed",
+      "semantic_index_003_tests": "1 passed; 0 failed",
+      "lang_tmpfs_001_tests": "13 passed; 0 failed",
+      "media_integration_001_tests": "4 passed; 0 failed",
+      "mla_resume_001_acceptance_tests": "2 passed; 0 failed",
+      "mla_refine_005_cr2_integration_tests": "8 passed; 0 failed",
+      "mla_refine_005_cr4_integration_tests": "5 passed; 0 failed",
+      "clippy": "PASS (0 errors)",
+      "release_build": "PASS (9.76s)"
+    }
   }
 }
