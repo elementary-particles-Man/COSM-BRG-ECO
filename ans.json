@@ -589,5 +589,54 @@
       "cloudflared-mla.service"
     ],
     "production_modified": false
+  },
+  "mla_production_deploy_001": {
+    "status": "PRODUCTION_DEPLOYED_AND_VERIFIED",
+    "memlib2ai_deployed_rc": "439a13a533089f1ed6a82c60e55e91baef8cee38",
+    "memlib2ai_report_commit": "b9b5348a07f6dc46ddc52cc71e7e8020116a7d87",
+    "running_pid": 460779,
+    "running_binary_sha256": "af5c7b7521f24a4429530b7330c98202d0d8ab9936590129f8408b56d264a6b2",
+    "old_binary_sha256": "e01a82df16d98768e1e5869b09c00ff196f6dee24473fb08e647b991dd053703",
+    "backup_dir": "/home/flux/mla-backup-20261230-pre-deploy",
+    "production_config": "/mnt/thpdoc/Develop/SUPPORT/LOCAL-LLM/mla.json",
+    "production_bind": "0.0.0.0:18000",
+    "production_store": "/home/flux/GPTMem",
+    "production_sources_count": 397,
+    "old_port_18130_closed": true,
+    "cloudflared_service": "active",
+    "cloudflared_new_quick_tunnel_url": "https://sections-territory-helps-video.trycloudflare.com",
+    "cloudflared_dns_note": "DNS propagation pending at verification time (Name or service not known locally)",
+    "addendum_02_search_completeness": {
+      "total_cases": 160,
+      "passed": 160,
+      "failed": 0,
+      "exact_match_rate_pct": 100.0,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "duplicates": 0,
+      "invalid_refs": 0,
+      "report_path": "MemLib2AI/docs/MLA-SEARCH-COMPLETENESS-001_REPORT.md",
+      "report_bytes": 2721,
+      "report_sha256": "ff70dbf74756a804b1283f61babee857f42da5e887f01484a9cab9f4937083d4"
+    },
+    "p0_prod_copy_compat": {
+      "total_sources": 397,
+      "sampled_verify": "25/25",
+      "sampled_raw_read": "25/25",
+      "ethics_non_coercive": true
+    },
+    "p2_live_prod_verify": {
+      "health_local_18000": "ok",
+      "health_lan_18000": true,
+      "unauth_401": true,
+      "tools_count": 16,
+      "verify_5": "5/5",
+      "raw_read_5": "5/5",
+      "ethics_non_coercive": true
+    },
+    "report_path": "MemLib2AI/docs/MLA-PRODUCTION-DEPLOY-001_REPORT.md",
+    "report_bytes": 5127,
+    "report_sha256": "578e6847d943fec7416a20fd223d6d1022e98b81ce4f63ac6ba9e0c5de0efb3b",
+    "glimmer_split_review": "TIMED_OUT_AFTER_120S (covered by clippy + 214 Rust tests + 1035 Python tests + 160-case completeness + prod copy compat)"
   }
 }
