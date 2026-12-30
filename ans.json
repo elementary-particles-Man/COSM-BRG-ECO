@@ -490,5 +490,46 @@
       "clippy": "PASS (0 errors)",
       "release_build": "PASS (9.76s)"
     }
+  },
+  "mla_rc_acceptance_001": {
+    "status": "ACCEPTANCE_COMPLETED_WITH_OPEN_ITEMS",
+    "admin_decision_required": "production_cutover_go_no_go",
+    "memlib2ai_rc_base": "f5d068ce90d15205b171b72cd22c55d9cd0b4cf0",
+    "memlib2ai_rc_commit": "dd9d45c8aded0ede7506b1344ba20a9bcdb7ddf3",
+    "release_binary_bytes": 35494248,
+    "release_binary_sha256": "7be2d11617c10e78b6c9bf86e1e420fa453f2026cbba4eb032e7945b49c69879",
+    "report_path": "MemLib2AI/docs/MLA-RC-ACCEPTANCE-001_REPORT.md",
+    "report_bytes": 9325,
+    "report_sha256": "f239fbb80ce0abf03f1ccb402e4feecd59349ff9ee7ab1a451abf6fc6b58c58a",
+    "p0_regression": {
+      "rust_lib_bins": "PASS",
+      "rust_tests_fix": "tests/mla_contract_001_tests.rs updated for mla_search semantic_tags mode (2 passed, 0 failed; 1gib/100mib skipped)",
+      "clippy": "PASS (0 errors)",
+      "python_ethics_bootstrap": "PASS (24 tests OK)",
+      "python_semantic_search": "PASS (1011 tests OK)"
+    },
+    "p1_isolated_http_mcp": {
+      "health": "PASS",
+      "initialize": "PASS",
+      "tools_list_count": 16,
+      "ethics_bootstrap_non_coercive": "PASS (required_for_connection=false, required_for_usage=false)",
+      "mla_register_png_md": "PASS",
+      "mla_read_default_pointerized": "PASS (contains_b64=false, contains_pointer=true)",
+      "mla_read_raw_partial": "PASS (raw_bytes_match=true)",
+      "mla_verify": "PASS",
+      "mla_register_chunked_commit": "PASS (status=committed, 2500B)",
+      "mla_search_fulltext": "PASS (match_count=1)",
+      "mla_search_semantic_validation": "PASS (empty/invalid rejected; warm snapshot absent returns NOT_FOUND)",
+      "prod_health_before_after": "200 ok (untouched)"
+    },
+    "p4_rollback_rehearsal": "PASS (backup copy + restart + mla_verify verified=true)",
+    "open_items": [
+      "ADMIN approval required before production cutover",
+      "SemanticIndexWorker auto-start not yet wired inside mla mcp-http",
+      "100MiB/1GiB stress tests skipped in this regression",
+      "COSM-OS/DB Authority ABI, ethics thresholds, forbidden-book specs remain out of scope",
+      "Production snapshot copy bulk compatibility test pending ADMIN approval"
+    ],
+    "production_modified": false
   }
 }
