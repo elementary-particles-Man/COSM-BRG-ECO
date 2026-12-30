@@ -531,5 +531,63 @@
       "Production snapshot copy bulk compatibility test pending ADMIN approval"
     ],
     "production_modified": false
+  },
+  "mla_rc_final_connect_001": {
+    "status": "FINAL_RC_READY_PENDING_ADMIN_SWITCH",
+    "admin_decision_required": "production_cutover_go_no_go",
+    "memlib2ai_base": "dd9d45c8aded0ede7506b1344ba20a9bcdb7ddf3",
+    "memlib2ai_final_rc_commit": "439a13a533089f1ed6a82c60e55e91baef8cee38",
+    "release_binary_bytes": 35804880,
+    "release_binary_sha256": "af5c7b7521f24a4429530b7330c98202d0d8ab9936590129f8408b56d264a6b2",
+    "rollback_ref_binary_sha256": "7be2d11617c10e78b6c9bf86e1e420fa453f2026cbba4eb032e7945b49c69879",
+    "report_path": "MemLib2AI/docs/MLA-RC-FINAL-CONNECT-001_REPORT.md",
+    "report_bytes": 7268,
+    "report_sha256": "7a8934e191903dfeeebc2671cacba21e9f7b6fb581c15b6bae6f15692c73f85b",
+    "addendum_01_network_config": {
+      "file": "MemLib2AI/mla.json",
+      "default_bind_address": "0.0.0.0",
+      "default_port": 18000,
+      "precedence": "CLI > MLA_HTTP_BIND > JSON (network / legacy http_bind) > default 0.0.0.0:18000",
+      "strict_validation": true
+    },
+    "p0_worker_connect": {
+      "resident_worker_in_mcp_http": true,
+      "publish_lock": "IndexPublishLock -> IndexQueueLock",
+      "dictionary_loader": "representations/semantic-index/dictionary.json (empty read-only default if absent)"
+    },
+    "p1_http_acceptance": {
+      "health_local": "200 ok",
+      "lan_health_reachable": true,
+      "unauth_rejected_401": true,
+      "port_conflict_exit_code": 2,
+      "tools_count": 16,
+      "ethics_bootstrap_non_coercive": true,
+      "worker_auto_generated_warm_ms": 100.1,
+      "snapshot_zst_bytes": 564,
+      "snapshot_rev_bytes": 70,
+      "semantic_search_warm_ms": 0.781,
+      "semantic_search_hot_ms": 0.486,
+      "read_default_pointerized": true,
+      "read_raw_partial_exact": true,
+      "mla_verify": true,
+      "chunked_commit": "committed",
+      "restart_backup_verify": true,
+      "restart_backup_semantic_ok": true
+    },
+    "p2_p3_verification": {
+      "rust_total": "58 suites / 214 passed / 0 failed",
+      "large_ingest_100mib_release": "PASS (2.58s)",
+      "large_ingest_1gib_release": "PASS (7.91s)",
+      "clippy": "PASS (0 errors)",
+      "release_build": "PASS (10.73s)",
+      "python_ethics_bootstrap": "PASS (24 OK, 0.867s)",
+      "python_semantic_search": "PASS (1011 OK, 0.065s)",
+      "glimmer_review": "TIMED_OUT_AFTER_120S"
+    },
+    "systemd_user_units": [
+      "mla-mcp.service",
+      "cloudflared-mla.service"
+    ],
+    "production_modified": false
   }
 }
