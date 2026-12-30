@@ -676,5 +676,26 @@
     "examples_verified_isolated": true,
     "stale_18130_refs_in_new_or_updated_docs": 0,
     "license_note": "LICENSE is MITNC-1.0 while Cargo.toml says MIT (documented without code change)"
+  },
+  "mla_gemini_setup_guide": {
+    "status": "COMPLETED",
+    "path": "MemLib2AI/docs/MLA_GEMINI_SETUP_GUIDE.md",
+    "bytes": 8710,
+    "sha256": "cad2e0b33a1f2b1cfd6a74818d433af4cab19d57d3cea253f1d7fd751977437d",
+    "memlib2ai_commit": "1d7a57968c763cadfb10cdee82d3ebc1f7ee0412",
+    "verified_mla_endpoints": [
+      "http://127.0.0.1:18000/mcp (HTTP 200)",
+      "https://sections-territory-helps-video.trycloudflare.com/mcp (HTTP 200)",
+      "/.well-known/oauth-protected-resource (HTTP 200)",
+      "/.well-known/oauth-authorization-server (HTTP 200)",
+      "/openapi.json (HTTP 200)"
+    ],
+    "covered_clients": [
+      "Gemini CLI (Bearer)",
+      "Gemini CLI (OAuth auto-discovery)",
+      "Gemini Web App (Custom MCP)",
+      "Gemini Enterprise (overview)"
+    ],
+    "unverified_notes": "Actual Gemini CLI / Gemini Web App / Gemini Enterprise client-side connections are documented from official docs and not yet live-tested against those Google accounts."
   }
 }
