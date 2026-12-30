@@ -638,5 +638,43 @@
     "report_bytes": 5127,
     "report_sha256": "578e6847d943fec7416a20fd223d6d1022e98b81ce4f63ac6ba9e0c5de0efb3b",
     "glimmer_split_review": "TIMED_OUT_AFTER_120S (covered by clippy + 214 Rust tests + 1035 Python tests + 160-case completeness + prod copy compat)"
+  },
+  "mla_production_close_001": {
+    "status": "CLOSED",
+    "quick_tunnel_url": "https://sections-territory-helps-video.trycloudflare.com",
+    "quick_tunnel_external_health": {
+      "status": "ok"
+    },
+    "prod_local_18000_health": {
+      "status": "ok"
+    },
+    "production_restarted": false,
+    "updated_guides": [
+      "/mnt/thpdoc/Develop/SUPPORT/LOCAL-LLM/MLA_USAGE_GUIDE.md",
+      "/mnt/thpdoc/Develop/SUPPORT/LOCAL-LLM/GLIMMER_SYSTEM_PROMPT.md",
+      "MemLib2AI/README.md"
+    ],
+    "remaining_verification_notes": [
+      "Glimmer independent review timed out (120s)",
+      "Search completeness 160-case max hit count was 120",
+      "Production compatibility test sampled 25 of 397 sources"
+    ]
+  },
+  "mla_user_manual_001": {
+    "status": "COMPLETED",
+    "memlib2ai_commit": "dea99c94dcf9a7d30d8a606f420a001a7b513aff",
+    "report_path": "MemLib2AI/docs/MLA-USER-MANUAL-001_REPORT.md",
+    "report_bytes": 2613,
+    "report_sha256": "c0299fbfffbc0a6c35db0093a936702bb81f85546b16adf75acd173fff077852",
+    "deliverables": [
+      "MemLib2AI/docs/MLA_USER_MANUAL_JA.md",
+      "MemLib2AI/docs/MLA_USER_MANUAL_EN.md",
+      "MemLib2AI/docs/MLA_AI_USAGE_GUIDE.md",
+      "MemLib2AI/docs/MLA_MCP_API_REFERENCE.md",
+      "MemLib2AI/docs/MLA_QUICK_START.md"
+    ],
+    "examples_verified_isolated": true,
+    "stale_18130_refs_in_new_or_updated_docs": 0,
+    "license_note": "LICENSE is MITNC-1.0 while Cargo.toml says MIT (documented without code change)"
   }
 }
