@@ -697,5 +697,30 @@
       "Gemini Enterprise (overview)"
     ],
     "unverified_notes": "Actual Gemini CLI / Gemini Web App / Gemini Enterprise client-side connections are documented from official docs and not yet live-tested against those Google accounts."
+  },
+  "mla_custom_mcp_guides": {
+    "status": "COMPLETED",
+    "memlib2ai_commit": "beec68d33d9d0446313c0d210fb7c73727b13b35",
+    "chatgpt_native_mcp_recovery": {
+      "verified": true,
+      "tools_count": 16,
+      "source_count": 399,
+      "ethics_canon_read_bytes": 3892,
+      "ethics_canon_generation": "original:46a4185f869b66ab246012d357f8813f14fba789c4038480f9f5b3f920ed6673:31136",
+      "mla_verify": true,
+      "relay_used": false
+    },
+    "guides": [
+      {
+        "path": "MemLib2AI/docs/MLA_CHATGPT_CUSTOM_MCP_GUIDE.md",
+        "bytes": 5810,
+        "sha256": "099aee0f27bceaad18684f89e46bfaf0bd5950e5f99672574c0212489a25d121"
+      },
+      {
+        "path": "MemLib2AI/docs/MLA_GEMINI_CUSTOM_MCP_GUIDE.md",
+        "bytes": 5477,
+        "sha256": "bd9a14b8c771ae0c7406dc630f4e721f498a1e4acce65b007a868abd2ac88628"
+      }
+    ]
   }
 }
