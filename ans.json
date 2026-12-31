@@ -722,5 +722,30 @@
         "sha256": "bd9a14b8c771ae0c7406dc630f4e721f498a1e4acce65b007a868abd2ac88628"
       }
     ]
+  },
+  "mla_read_text_001": {
+    "status": "COMPLETED_PENDING_PROD_SWITCH",
+    "memlib2ai_commit": "3fca52c62c4802edbde6a419fb35faba4a00c8d6",
+    "release_binary_bytes": 35916560,
+    "release_binary_sha256": "736718c27b10201eb5d453a03449756ceae4c4964ab508a454407b917b48a7f3",
+    "report_path": "MemLib2AI/docs/MLA-READ-TEXT-001_REPORT.md",
+    "report_bytes": 6380,
+    "report_sha256": "1d54436c31c81f056fddad5619caf93258a9d8a19150ed3dfe70e9afe5f5d5d8",
+    "results_json": "MemLib2AI/docs/MLA-READ-TEXT-001_RESULTS.json",
+    "new_acceptance_160": "160/160 PASS (100.0%)",
+    "search_completeness_regression_160": "160/160 PASS (100.0%)",
+    "gemini_9512b_perf": {
+      "bytes_http_bytes": 75252,
+      "base64_http_bytes": 26572,
+      "utf8_http_bytes": 20382,
+      "pointerized_fallback_utf8_http_bytes": 20658,
+      "utf8_vs_bytes_ratio_pct": 27.1
+    },
+    "rust_regression": "31 lib/bins + 58 test suites PASS (contract_001 updated for output_format)",
+    "clippy": "PASS (0 errors)",
+    "release_build": "PASS (14.85s)",
+    "python_semantic_search": "1011 OK",
+    "python_ethics_bootstrap": "22 PASS / 2 FAIL (stale hardcoded port 18130 in live tests)",
+    "production_modified": false
   }
 }
