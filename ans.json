@@ -786,5 +786,22 @@
         "verified": true
       }
     ]
+  },
+  "brg_eco_relay_addon_001": {
+    "status": "INTEGRATION_COMPLETED_AND_TESTED",
+    "contract_commit": "4d9499d38e59a68a850cf02551043b05b1379d20",
+    "contract_bytes": 14880,
+    "contract_sha256": "9b5210d21d0b1bf56aae2c456db46e4d39981763295e22d6e2a67ea4064a3e58",
+    "deliverables": [
+      "Chrome-ADDON/relay_directory_client.js",
+      "scripts/mla_relay_registrar.py",
+      "tests/relay_directory_acceptance.test.js",
+      "reports/BRG-ECO-RELAY-ADDON-001_REPORT.md"
+    ],
+    "acceptance_scenarios": "8/8 PASS (mock Streamable HTTP Relay matching contract)",
+    "live_relay_18100_status": "not_running (Connection refused at test time)",
+    "cosm_relay_modified": false,
+    "mla_core_modified": false,
+    "production_restarted": false
   }
 }
