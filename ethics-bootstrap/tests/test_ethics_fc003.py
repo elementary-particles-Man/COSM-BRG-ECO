@@ -142,7 +142,7 @@ class TestEthicsFC003(unittest.TestCase):
         token = _load_live_token()
         if not token:
             self.skipTest("live MLA token env missing")
-        live_url = os.environ.get("MLA_LIVE_URL", "http://127.0.0.1:18130")
+        live_url = os.environ.get("MLA_LIVE_URL", "http://127.0.0.1:18000")
         with open(BASE_DIR / "canon" / "canon_manifest.json", encoding="utf-8") as f:
             manifest = json.load(f)
         mcp = mbc.MlaMcpClient(f"{live_url}/mcp", token, timeout_secs=5.0)

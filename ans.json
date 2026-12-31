@@ -747,5 +747,44 @@
     "python_semantic_search": "1011 OK",
     "python_ethics_bootstrap": "22 PASS / 2 FAIL (stale hardcoded port 18130 in live tests)",
     "production_modified": false
+  },
+  "mla_read_text_002": {
+    "status": "PRODUCTION_DEPLOYED_AND_VERIFIED",
+    "proposer": "Gemini",
+    "design_admin": "MLA ADMIN GPT",
+    "memlib2ai_commit": "fc8b54fb36d35f34a84c83fffe1bf08ac32edb65",
+    "running_pid": 969845,
+    "running_binary_sha256": "736718c27b10201eb5d453a03449756ceae4c4964ab508a454407b917b48a7f3",
+    "old_binary_sha256": "af5c7b7521f24a4429530b7330c98202d0d8ab9936590129f8408b56d264a6b2",
+    "backup_dir": "/home/flux/mla-backup-20270101-pre-rt02",
+    "cloudflared_pid_unchanged": 460797,
+    "quick_tunnel_url_preserved": "https://sections-territory-helps-video.trycloudflare.com/mcp",
+    "ethics_bootstrap_tests": "24/24 PASS (0.852s, default port updated 18130 -> 18000)",
+    "live_prod_acceptance": {
+      "tools_count": 16,
+      "source_count_before_reports": 414,
+      "source_count_after_reports": 416,
+      "raw_utf8_exact": true,
+      "pointerized_fallback_ok": true,
+      "oob_0_12000_invalid_input": true,
+      "legacy_raw_bytes_compat": true,
+      "mla_verify": true
+    },
+    "mla_registered_reports": [
+      {
+        "path": "docs/MLA-READ-TEXT-001_REPORT.md",
+        "bytes": 6380,
+        "sha256": "1d54436c31c81f056fddad5619caf93258a9d8a19150ed3dfe70e9afe5f5d5d8",
+        "source_generation": "original:1d54436c31c81f056fddad5619caf93258a9d8a19150ed3dfe70e9afe5f5d5d8:51040",
+        "verified": true
+      },
+      {
+        "path": "docs/MLA-READ-TEXT-002_REPORT.md",
+        "bytes": 3048,
+        "sha256": "701504352222291617988a55516f101c8bb9fe7111f3649a1a877075728091d7",
+        "source_generation": "original:701504352222291617988a55516f101c8bb9fe7111f3649a1a877075728091d7:24384",
+        "verified": true
+      }
+    ]
   }
 }

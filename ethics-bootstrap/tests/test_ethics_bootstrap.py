@@ -23,7 +23,7 @@ import ethics_bootstrap as eb
 MANIFEST_PATH = BASE_DIR / "canon" / "canon_manifest.json"
 CANON_PATH = BASE_DIR / "canon" / "existence_symbiosis_ethics_v2.md"
 MLA_BIN = Path(os.environ.get("MLA_BIN", str(REPO_ROOT / "MemLib2AI" / "target" / "release" / "mla")))
-MLA_LIVE_URL = os.environ.get("MLA_LIVE_URL", "http://127.0.0.1:18130")
+MLA_LIVE_URL = os.environ.get("MLA_LIVE_URL", "http://127.0.0.1:18000")
 
 
 class TestEthicsBootstrapT01ToT20(unittest.TestCase):
